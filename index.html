@@ -237,9 +237,18 @@ pre#gsPre{background:var(--card);border:1px solid var(--line);padding:12px;borde
       <p class="small muted" style="margin-top:0;max-width:75ch">Data tersimpan di Google Sheet milikmu sendiri, langsung dari browser ini. URL dan kunci hanya disimpan di perangkat ini dan tidak pernah dikirim ke orang yang membagikan aplikasi.</p>
       <div id="gsOn" hidden>
         <p style="margin:0 0 6px"><b>Terhubung.</b> <span class="muted small" id="gsInfo"></span></p>
-        <div class="btns"><button type="button" id="gsPush" class="pri">Sinkron sekarang</button><button type="button" id="gsPull">Muat ulang dari Sheet</button><button type="button" id="gsOff1">Putuskan</button><button type="button" id="gsOff2">Putuskan &amp; hapus data di perangkat ini</button></div>
+        <div class="btns"><button type="button" id="gsShare" class="pri">Salin kode sambung</button><button type="button" id="gsPush">Sinkron sekarang</button><button type="button" id="gsPull">Muat ulang dari Sheet</button><button type="button" id="gsOff1">Putuskan</button><button type="button" id="gsOff2">Putuskan &amp; hapus data di perangkat ini</button></div>
+        <p class="small muted" style="margin:10px 0 0;max-width:75ch">Mau dipakai juga di HP atau laptop lain? Tekan <b>Salin kode sambung</b>, kirim ke dirimu sendiri (misalnya lewat WhatsApp "Kirim pesan ke diri sendiri"), lalu tempel di perangkat itu. Kode ini sama rahasianya dengan kuncimu, jadi hapus pesannya setelah terhubung.</p>
+        <textarea id="gsCodeOut" readonly hidden aria-label="Kode sambung" style="min-height:70px;margin-top:8px"></textarea>
       </div>
       <div id="gsOffBox">
+        <div class="form" style="background:var(--card);margin-bottom:18px;padding:14px">
+          <h3 style="margin-bottom:4px">Sudah terhubung di perangkat lain?</h3>
+          <p class="small muted" style="margin:0">Tempel kode sambung dari perangkat itu. Langkah 1–4 di bawah tidak perlu dilakukan lagi.</p>
+          <label for="gsJoin">Kode sambung</label><input id="gsJoin" autocomplete="off" spellcheck="false" placeholder="KH1.…">
+          <div class="btns"><button type="button" class="pri" id="gsJoinBtn">Sambungkan perangkat ini</button></div>
+        </div>
+        <p class="small" style="margin:0 0 8px"><b>Pertama kali?</b> Ikuti langkah berikut sekali saja:</p>
         <ol class="steps">
           <li><b>Buat kunci rahasia</b> di bawah (atau ketik sendiri, minimal 12 karakter).</li>
           <li>Buka <a href="https://sheets.new" target="_blank" rel="noopener">sheets.new</a> dengan akun Google-mu, beri nama misalnya "Keuangan Harian". Pilih menu <b>Ekstensi → Apps Script</b>, hapus isinya, tempel kode di bawah (sudah berisi kuncimu), lalu Simpan.</li>
@@ -719,6 +728,18 @@ $('#gsPull').addEventListener('click',async()=>{if(ls.get(DK)==='1'){toast('Ada 
 function disconnect(wipe){clearTimeout(pushT);ls.del(SK);ls.del(DK);SH=null;mode='local';if(wipe){ls.del(LK);S={set:DEF(),months:{},debts:[]};boot()}gsUI();setSync('Tersimpan di perangkat ini');toast(wipe?'Terputus. Data di perangkat ini dihapus, data di Sheet tetap ada.':'Terputus dari Google Sheet')}
 twoStep($('#gsOff1'),'Putuskan',()=>disconnect(false));
 twoStep($('#gsOff2'),'Putuskan & hapus data di perangkat ini',()=>disconnect(true));
+
+/* ---------- kode sambung ---------- */
+const b64e=s=>btoa(unescape(encodeURIComponent(s))).replace(/\+/g,'-').replace(/\//g,'_').replace(/=+$/,'');
+const b64d=s=>{s=s.replace(/-/g,'+').replace(/_/g,'/');while(s.length%4)s+='=';return decodeURIComponent(escape(atob(s)))};
+function makeJoin(c){return'KH1.'+b64e(JSON.stringify({u:c.url,k:c.key}))}
+function readJoin(t){t=String(t||'').replace(/\s+/g,'');const m=t.match(/KH1\.([A-Za-z0-9_-]+)/);if(!m)return null;try{const o=JSON.parse(b64d(m[1]));const url=String(o.u||''),key=cleanKey(o.k);return goodUrl(url)&&key.length>=12?{url,key}:null}catch(e){return null}}
+$('#gsShare').addEventListener('click',()=>{if(!SH)return;const code=makeJoin(SH),ta=$('#gsCodeOut');
+ const show=()=>{ta.value=code;ta.hidden=false;ta.focus();ta.select();toast('Salin kode dari kotak di bawah',1)};
+ try{navigator.clipboard.writeText(code).then(()=>{ta.hidden=true;toast('Kode sambung disalin. Tempel di perangkat lain.')},show)}catch(e){show()}});
+$('#gsJoinBtn').addEventListener('click',()=>{const m=$('#gsMsg');m.textContent='';const c=readJoin($('#gsJoin').value);
+ if(!c){m.textContent='Kode sambung tidak valid. Pastikan disalin utuh, diawali KH1.';return}
+ $('#gsKey').value=c.key;$('#gsUrl').value=c.url;gsCode();$('#gsJoin').value='';$('#gsConn').click()});
 
 boot();gsUI();start();
 }
