@@ -240,6 +240,7 @@ pre#gsPre{background:var(--zone);border:1px solid var(--line);padding:12px;borde
 .repov{position:fixed;inset:0;z-index:40;background:rgba(15,23,42,.72);backdrop-filter:blur(4px);overflow:auto}
 .repbar{position:sticky;top:0;z-index:2;display:flex;flex-wrap:wrap;gap:8px;align-items:center;padding:12px max(3vw,12px);background:var(--card);border-bottom:1px solid var(--line);box-shadow:0 8px 20px -14px rgba(0,0,0,.5)}
 .repbar>b{font:700 16px "Plus Jakarta Sans",sans-serif;margin-right:auto;display:flex;align-items:center;gap:8px}
+.rrange{display:inline-flex;align-items:center;gap:6px;font-size:13px;color:var(--mute)}.repbar input[type=date]{width:auto;min-height:40px;font-size:14px}
 .repbar select,.repbar input[type=month]{width:auto;min-height:40px;font-size:14px}
 .repbar button{min-height:40px;display:inline-flex;align-items:center;gap:6px}.repbar button .ic{width:17px;height:17px}
 .repbar .chk{margin:0;font-size:13px}
@@ -590,8 +591,9 @@ pre#gsPre{background:var(--zone);border:1px solid var(--line);padding:12px;borde
 <div class="repov" id="repov" hidden role="dialog" aria-modal="true" aria-labelledby="repTitle">
   <div class="repbar">
     <b id="repTitle"><svg class="ic"><use href="#i-receipt"/></svg>Laporan keuangan</b>
-    <select id="repK" aria-label="Jenis laporan"><option value="bulan">Bulanan</option><option value="tahun">Tahunan</option></select>
+    <select id="repK" aria-label="Jenis laporan"><option value="bulan">Bulanan</option><option value="tahun">Tahunan</option><option value="rentang">Rentang tanggal (maks. 3 bulan)</option></select>
     <input type="month" id="repM" aria-label="Periode laporan">
+    <span class="rrange" id="repRg" hidden><input type="date" id="repFrom" aria-label="Dari tanggal"><span>s.d.</span><input type="date" id="repTo" aria-label="Sampai tanggal"></span>
     <label class="chk"><input type="checkbox" id="repTx">Rincian transaksi</label>
     <button type="button" class="pri" id="repPrint"><svg class="ic"><use href="#i-download"/></svg>Download / cetak PDF</button>
     <button type="button" id="repDrive" hidden><svg class="ic"><use href="#i-cloud"/></svg>Simpan ke Google Drive</button>
@@ -1351,21 +1353,26 @@ const rMeter=(p,c)=>`<div style="height:6px;background:#eef2f7;border-radius:3px
 function rBars(B){const W=700,H=170,T=10,Bm=20,L=4,mi=Math.max(1,...B.map(b=>b.masuk)),mo=Math.max(1,...B.map(b=>b.out)),ih=H-T-Bm,sc=ih/(mi+mo),y0=T+mi*sc,cw=(W-L*2)/B.length,bw=Math.max(2,Math.min(26,cw*.62));let g='';
  B.forEach((b,i)=>{const x=L+i*cw+(cw-bw)/2;if(b.masuk)g+=`<rect x="${x.toFixed(1)}" y="${(y0-b.masuk*sc).toFixed(1)}" width="${bw.toFixed(1)}" height="${(b.masuk*sc).toFixed(1)}" fill="${RC.masuk}" rx="1.5"/>`;
   let yy=y0+1;for(const k of OUT){const hh=b[k]*sc;if(hh>0){g+=`<rect x="${x.toFixed(1)}" y="${yy.toFixed(1)}" width="${bw.toFixed(1)}" height="${hh.toFixed(1)}" fill="${RC[k]}"/>`;yy+=hh}}
-  if(B.length<=12||i%3===0)g+=`<text x="${(x+bw/2).toFixed(1)}" y="${H-5}" text-anchor="middle" font-size="10" fill="#64748b" font-family="Arial">${esc(b.lab)}</text>`});
+  if(i%(B.length<=16?1:B.length<=40?3:7)===0)g+=`<text x="${(x+bw/2).toFixed(1)}" y="${H-5}" text-anchor="middle" font-size="10" fill="#64748b" font-family="Arial">${esc(b.lab)}</text>`});
  return`<svg viewBox="0 0 ${W} ${H}" width="100%" style="display:block">${g}<line x1="0" x2="${W}" y1="${y0.toFixed(1)}" y2="${y0.toFixed(1)}" stroke="#94a3b8"/></svg>`}
 function rDonut(parts,center,sub){const T=parts.reduce((a,p)=>a+p.v,0),C=2*Math.PI*44;let off=0,g='';
  for(const p of parts){const len=T?p.v/T*C:0;g+=`<circle cx="60" cy="60" r="44" fill="none" stroke="${p.c}" stroke-width="18" stroke-dasharray="${len.toFixed(2)} ${C.toFixed(2)}" stroke-dashoffset="${(-off).toFixed(2)}" transform="rotate(-90 60 60)"/>`;off+=len}
  return`<svg viewBox="0 0 120 120" width="150" height="150" style="display:block;margin:0 auto"><circle cx="60" cy="60" r="44" fill="none" stroke="#eef2f7" stroke-width="18"/>${g}<text x="60" y="59" text-anchor="middle" font-family="Arial" font-weight="700" font-size="12" fill="#0f172a">${esc(center)}</text><text x="60" y="73" text-anchor="middle" font-family="Arial" font-size="8" fill="#64748b">${esc(sub)}</text></svg>`}
-function buildReport(k,a,withTx){
- const all=allTx(),r=range(k,a),list=all.filter(inR(r)),t=tot(list),pa=shift(k,a,-1),pt=tot(all.filter(inR(range(k,pa))));
- const carry=tot(all.filter(x=>x.d<r[0])).sisa,avail=carry+t.sisa,lbl=plabel(k,a),pl=short(k,pa),d0=pd(a),y=d0.getFullYear();
+const dAdd=(s,n)=>{const d=pd(s);d.setDate(d.getDate()+n);return ymd(d)};
+const nDays=r=>Math.round((pd(r[1])-pd(r[0]))/864e5)+1;
+function monthsIn(r){const o=[];let d=pd(r[0]);d=new Date(d.getFullYear(),d.getMonth(),1);while(ymd(d)<=r[1]){const m=range('bulan',ymd(d));o.push([m[0]<r[0]?r[0]:m[0],m[1]>r[1]?r[1]:m[1]]);d=new Date(d.getFullYear(),d.getMonth()+1,1)}return o}
+function buildReport(k,a,withTx,b2){
+ const all=allTx(),RG=k==='rentang',r=RG?[a,b2]:range(k,a),nd=nDays(r);
+ const pr=RG?[dAdd(r[0],-nd),dAdd(r[0],-1)]:range(k,shift(k,a,-1));
+ const list=all.filter(inR(r)),t=tot(list),pt=tot(all.filter(inR(pr)));
+ const carry=tot(all.filter(x=>x.d<r[0])).sisa,avail=carry+t.sisa,lbl=RG?tglS(r[0])+' – '+tglS(r[1]):plabel(k,a),pl=RG?nd+' hari sebelumnya':short(k,shift(k,a,-1)),d0=pd(a),y=d0.getFullYear();
  const now=new Date(),made=now.getDate()+' '+BLN[now.getMonth()]+' '+now.getFullYear()+', '+pad(now.getHours())+':'+pad(now.getMinutes());
  const P=v=>t.masuk>0?fp(pct(v,t.masuk))+' dari pemasukan':'&nbsp;',dv=(v,p)=>!v&&!p?'&nbsp;':v===p?'sama dengan '+esc(pl):(v>p?'▲ ':'▼ ')+rp(Math.abs(v-p))+' vs '+esc(pl);
  const box=(lab,v,c,sub,sub2)=>`<td style="width:33.3%;padding:5px;vertical-align:top"><div style="border:1px solid #e2e8f0;border-top:4px solid ${c};border-radius:8px;padding:10px 12px"><div style="${RS.mute};font-weight:700">${lab}</div><div style="font:700 17px Arial,sans-serif;margin-top:3px;color:${v<0?'#e11d48':'#0f172a'}">${rp(v)}</div><div style="${RS.mute};margin-top:2px">${sub}</div><div style="${RS.mute}">${sub2||'&nbsp;'}</div></div></td>`;
  let h=`<div style="background:#4338ca;color:#fff;padding:18px 20px;border-radius:10px">
   <div style="font:700 11px Arial,sans-serif;letter-spacing:1px;text-transform:uppercase;opacity:.85">Keuangan Harian</div>
-  <div style="font:700 22px Arial,sans-serif;margin-top:4px">Laporan Keuangan ${k==='tahun'?'Tahunan':'Bulanan'}</div>
-  <div style="font:14px Arial,sans-serif;margin-top:3px">Periode ${esc(lbl)} &nbsp;(${tglS(r[0])} – ${tglS(r[1])})</div>
+  <div style="font:700 22px Arial,sans-serif;margin-top:4px">Laporan Keuangan ${k==='tahun'?'Tahunan':RG?'Per Periode':'Bulanan'}</div>
+  <div style="font:14px Arial,sans-serif;margin-top:3px">Periode ${esc(lbl)} &nbsp;(${RG?nd+' hari':tglS(r[0])+' – '+tglS(r[1])})</div>
   <div style="font:11px Arial,sans-serif;opacity:.85;margin-top:6px">Dibuat ${made}</div></div>`;
  h+=`<p style="font:13px/1.6 Arial,sans-serif;margin:16px 0 4px">${list.length?`Uang tersedia di akhir periode <b>${rp(avail)}</b>: sisa bawaan ${rp(carry)} + pemasukan ${rp(t.masuk)} − uang keluar ${rp(t.out)}. ${avail<0?'<b style="color:#e11d48">Uang keluar melebihi uang yang ada.</b>':''}`:'Belum ada transaksi di periode ini.'}</p>`;
  // ringkasan
@@ -1377,18 +1384,19 @@ function buildReport(k,a,withTx){
  h+=`<div class="rsec"><div style="${RS.h2}">Target</div>${rTable(['Target','Realisasi','Target','Status'],[['Sedekah & zakat',fp(sp),fp(tS),ok(sp,tS)],['Investasi + tabungan',fp(sv),fp(tV),ok(sv,tV)]],[1,2])}</div>`;
  // grafik
  const B=[];if(k==='tahun'){for(let i=0;i<12;i++){const tt=tot(all.filter(inR(range('bulan',ymd(new Date(y,i,1))))));B.push(Object.assign(tt,{lab:BS[i]}))}}
- else{const m=d0.getMonth(),n=new Date(y,m+1,0).getDate();for(let i=1;i<=n;i++){const sd=ymd(new Date(y,m,i));B.push(Object.assign(tot(list.filter(x=>x.d===sd)),{lab:String(i)}))}}
+ else{for(let i=0;i<nd;i++){const sd=dAdd(r[0],i),dd=pd(sd);B.push(Object.assign(tot(list.filter(x=>x.d===sd)),{lab:RG&&nd>31?dd.getDate()+' '+BS[dd.getMonth()]:String(dd.getDate())}))}}
  const seg=OUT.map(x=>[x,t[x]]);if(t.sisa>0)seg.push(['sisa',t.sisa]);const sg=seg.filter(x=>x[1]>0),nm=x=>x==='sisa'?'Sisa':TY[x][0];
  const lg=[['masuk','Pemasukan'],...OUT.map(x=>[x,TY[x][0]])].map(([x,n])=>`<span style="display:inline-block;margin-right:12px;${RS.mute}"><span style="display:inline-block;width:9px;height:9px;border-radius:50%;background:${RC[x]};margin-right:4px"></span>${n}</span>`).join('');
  h+=`<!--chart--><div class="rsec"><div style="${RS.h2}">Grafik arus kas ${k==='tahun'?'bulanan':'harian'}</div><table style="width:100%;border-collapse:collapse"><tr><td style="vertical-align:top;padding-right:12px">${rBars(B)}<div style="margin-top:6px">${lg}</div><div style="${RS.mute};margin-top:2px">Pemasukan di atas garis, uang keluar di bawah.</div></td>
   <td style="width:190px;vertical-align:top">${rDonut(sg.map(x=>({v:x[1],c:RC[x[0]]})),rps(t.masuk||t.out),t.masuk?'pemasukan':'uang keluar')}${sg.map(x=>`<div style="${RS.mute};display:flex;justify-content:space-between;gap:8px;margin-top:3px"><span><span style="display:inline-block;width:8px;height:8px;border-radius:50%;background:${RC[x[0]]};margin-right:4px"></span>${nm(x[0])}</span><b style="color:#0f172a">${fp(pct(x[1],t.masuk||t.out))}</b></div>`).join('')}</td></tr></table></div><!--/chart-->`;
  // per bulan (tahunan)
- if(k==='tahun'){let T0={masuk:0,keluar:0,sedekah:0,investasi:0,tabungan:0,sisa:0};
-  const rows=B.map((b,i)=>{for(const x in T0)T0[x]+=b[x];return[BLN[i],rp(b.masuk),rp(b.keluar),rp(b.sedekah),rp(b.investasi),rp(b.tabungan),`<span style="color:${b.sisa<0?'#e11d48':'#0f172a'}">${rp(b.sisa)}</span>`]});
+ const MB=k==='tahun'?B.map((b,i)=>Object.assign({},b,{nm:BLN[i]})):RG?monthsIn(r).map(([s0,e0])=>{const mr=range('bulan',s0),pd0=pd(s0);return Object.assign(tot(list.filter(x=>x.d>=s0&&x.d<=e0)),{nm:BLN[pd0.getMonth()]+' '+pd0.getFullYear()+(s0!==mr[0]||e0!==mr[1]?' ('+pd0.getDate()+'–'+pd(e0).getDate()+')':'')})}):[];
+ if(MB.length>1){let T0={masuk:0,keluar:0,sedekah:0,investasi:0,tabungan:0,sisa:0};
+  const rows=MB.map(b=>{for(const x in T0)T0[x]+=b[x];return[esc(b.nm),rp(b.masuk),rp(b.keluar),rp(b.sedekah),rp(b.investasi),rp(b.tabungan),`<span style="color:${b.sisa<0?'#e11d48':'#0f172a'}">${rp(b.sisa)}</span>`]});
   h+=`<div class="rsec"><div style="${RS.h2}">Ringkasan per bulan</div>${rTable(['Bulan','Pemasukan','Pengeluaran','Sedekah','Investasi','Tabungan','Arus bersih'],rows,[1,2,3,4,5,6],['Total',rp(T0.masuk),rp(T0.keluar),rp(T0.sedekah),rp(T0.investasi),rp(T0.tabungan),rp(T0.sisa)])}</div>`}
  // pengeluaran per kategori
- const f=k==='tahun'?12:1,bud=S.set.budget||{},sk=sumBy(list.filter(x=>x.t==='keluar'),x=>x.c);
- h+=`<div class="rsec"><div style="${RS.h2}">Pengeluaran per kategori</div>${rTable(['Kategori','Jumlah','% total','Budget'+(f>1?' (×12)':''),'Status'],sk.map(([c,v],i)=>{const b=(+bud[c]||0)*f;return[`<span style="display:inline-block;width:8px;height:8px;border-radius:50%;background:${PAL[i%PAL.length]};margin-right:6px"></span>${esc(c)}${rMeter(pct(v,t.keluar),PAL[i%PAL.length])}`,rp(v),fp(pct(v,t.keluar)),b?rp(b):'–',b?(v>b?`<b style="color:#e11d48">Lewat ${rp(v-b)}</b>`:`<span style="color:#059669">Sisa ${rp(b-v)}</span>`):'–']}),[1,2,3],['Total',rp(t.keluar),sk.length?'100%':'','',''])}</div>`;
+ const f=k==='tahun'?12:RG?nd/30.44:1,bud=S.set.budget||{},sk=sumBy(list.filter(x=>x.t==='keluar'),x=>x.c);
+ h+=`<div class="rsec"><div style="${RS.h2}">Pengeluaran per kategori</div>${rTable(['Kategori','Jumlah','% total','Budget'+(k==='tahun'?' (×12)':RG?' (prorata '+nd+' hari)':''),'Status'],sk.map(([c,v],i)=>{const b=(+bud[c]||0)*f;return[`<span style="display:inline-block;width:8px;height:8px;border-radius:50%;background:${PAL[i%PAL.length]};margin-right:6px"></span>${esc(c)}${rMeter(pct(v,t.keluar),PAL[i%PAL.length])}`,rp(v),fp(pct(v,t.keluar)),b?rp(b):'–',b?(v>b?`<b style="color:#e11d48">Lewat ${rp(v-b)}</b>`:`<span style="color:#059669">Sisa ${rp(b-v)}</span>`):'–']}),[1,2,3],['Total',rp(t.keluar),sk.length?'100%':'','',''])}</div>`;
  // pemasukan & sedekah
  const sm=sumBy(list.filter(x=>x.t==='masuk'),x=>x.c),ss=sumBy(list.filter(x=>x.t==='sedekah'),x=>x.c);
  h+=`<div class="rsec"><table style="width:100%;border-collapse:collapse"><tr><td style="width:50%;vertical-align:top;padding-right:10px"><div style="${RS.h2}">Pemasukan per kategori</div>${rTable(['Kategori','Jumlah'],sm.map(([c,v])=>[esc(c),rp(v)]),[1],['Total',rp(t.masuk)])}</td>
@@ -1413,14 +1421,19 @@ function buildReport(k,a,withTx){
    return[tglS(x.d),esc((TY[x.t]||TY.keluar)[0]),esc(x.c),esc(x.ak||'')+(x.t==='transfer'?' → '+esc(x.ke):''),esc(x.n||''),`<span style="color:${pos?'#059669':x.t==='transfer'?'#64748b':'#0f172a'}">${sg}${rp(x.a)}</span>`]}),[5])}`}
  h+=`<p style="${RS.mute};margin-top:22px;border-top:1px solid #e2e8f0;padding-top:8px">Dibuat otomatis oleh aplikasi Keuangan Harian. Data diambil dari catatan transaksimu.</p>`;
  return h}
-function repArgs(){const m=$('#repM').value||TODAY.slice(0,7);return[$('#repK').value,m+'-01',$('#repTx').checked]}
-function repName(){const[k,a]=repArgs();return'Laporan Keuangan '+(k==='tahun'?a.slice(0,4):BLN[pd(a).getMonth()]+' '+a.slice(0,4))}
-function repRender(){const[k,a,tx]=repArgs();$('#report').innerHTML=buildReport(k,a,tx);$('#repMsg').innerHTML=''}
-function repOpen(){const k=per.k==='tahun'?'tahun':'bulan';$('#repK').value=k;$('#repM').value=per.a.slice(0,7);$('#repTx').checked=k==='bulan';$('#repDrive').hidden=!SH;
+function rgMax(from){const d=pd(from);return ymd(new Date(d.getFullYear(),d.getMonth()+3,d.getDate()-1))}
+function repArgs(){const k=$('#repK').value,tx=$('#repTx').checked;if(k==='rentang')return[k,$('#repFrom').value,tx,$('#repTo').value];const m=$('#repM').value||TODAY.slice(0,7);return[k,m+'-01',tx]}
+function repName(){const[k,a,,b]=repArgs();return'Laporan Keuangan '+(k==='rentang'?tglS(a)+' - '+tglS(b):k==='tahun'?a.slice(0,4):BLN[pd(a).getMonth()]+' '+a.slice(0,4))}
+function repFix(){let f=$('#repFrom').value,t=$('#repTo').value,note='';if(!f)f=dAdd(TODAY,-29);if(!t)t=TODAY;
+ if(t<f){const x=f;f=t;t=x}const mx=rgMax(f);if(t>mx){t=mx;note='Rentang maksimal 3 bulan, jadi tanggal akhir disesuaikan ke '+tglS(t)+'.'}
+ $('#repFrom').value=f;$('#repTo').value=t;$('#repTo').min=f;$('#repTo').max=mx;return note}
+function repRender(){const RG=$('#repK').value==='rentang';$('#repM').hidden=RG;$('#repRg').hidden=!RG;const note=RG?repFix():'';
+ const[k,a,tx,b]=repArgs();$('#report').innerHTML=buildReport(k,a,tx,b);$('#repMsg').textContent=note}
+function repOpen(){const k=per.k==='tahun'?'tahun':'bulan';$('#repK').value=k;$('#repM').value=per.a.slice(0,7);$('#repTx').checked=k==='bulan';if(!$('#repFrom').value){$('#repFrom').value=dAdd(TODAY,-29);$('#repTo').value=TODAY}$('#repDrive').hidden=!SH;
  repRender();$('#repov').hidden=false;$('#repov').scrollTop=0;document.body.style.overflow='hidden';$('#repClose').focus()}
 function repClose(){$('#repov').hidden=true;document.body.style.overflow='';$('#repOpen').focus()}
 $('#repOpen').addEventListener('click',repOpen);$('#repClose').addEventListener('click',repClose);
-['repK','repM','repTx'].forEach(id=>$('#'+id).addEventListener('change',repRender));
+['repK','repM','repTx','repFrom','repTo'].forEach(id=>$('#'+id).addEventListener('change',repRender));
 document.addEventListener('keydown',e=>{if(e.key==='Escape'&&!$('#repov').hidden)repClose()});
 $('#repPrint').addEventListener('click',()=>{const old=document.title;document.title=repName();document.body.classList.add('printing');
  const done=()=>{document.body.classList.remove('printing');document.title=old;window.removeEventListener('afterprint',done)};window.addEventListener('afterprint',done);
