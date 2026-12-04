@@ -206,18 +206,47 @@ pre#gsPre{background:var(--zone);border:1px solid var(--line);padding:12px;borde
 #toast{visibility:hidden}#toast.on{transform:translate(-50%,0);visibility:visible}#toast.bad{background:#e11d48}
 #toast button{min-height:32px;background:transparent;color:inherit;border-color:currentColor}
 
+/* ---------- insight & AI ---------- */
+.ins{display:grid;gap:10px}.ins3{grid-template-columns:repeat(3,minmax(0,1fr))}
+.insc{display:grid;grid-template-columns:auto minmax(0,1fr);gap:12px;align-items:start;padding:13px 14px;border-radius:16px;border:1px solid color-mix(in srgb,var(--x) 25%,var(--line));background:linear-gradient(135deg,color-mix(in srgb,var(--x) 11%,var(--card)),var(--card) 70%)}
+.insc .lic{width:36px;height:36px;border-radius:11px;color:#fff;background:linear-gradient(135deg,var(--x),color-mix(in srgb,var(--x) 60%,#1e1b4b))}
+.insc .lic .ic{width:18px;height:18px}
+.insc b{display:block;font-size:14px;line-height:1.35}.insc p{margin:3px 0 0;font-size:13px;color:var(--mute);line-height:1.45}
+.aibtn{display:inline-flex;align-items:center;gap:8px;min-height:38px;border:0;color:#fff;font-weight:600;border-radius:12px;background:linear-gradient(135deg,#0d9488,#6366f1 55%,#a855f7);box-shadow:0 8px 18px -10px rgba(99,102,241,.9)}
+.aibtn .ic{width:17px;height:17px}
+.aihead{background:radial-gradient(500px 260px at 92% 0%,rgba(250,204,21,.35),transparent 60%),radial-gradient(500px 300px at 0% 100%,rgba(45,212,191,.45),transparent 60%),linear-gradient(120deg,#0f766e,#4f46e5 55%,#9333ea)}
+.aiorb{width:92px;height:92px;border-radius:28px;display:grid;place-items:center;background:rgba(255,255,255,.14);border:1px solid rgba(255,255,255,.25);position:relative;z-index:1}
+.aiorb .ic{width:48px;height:48px;stroke-width:1.5}
+.chat{display:flex;flex-direction:column;gap:10px;min-height:260px;max-height:58vh;overflow:auto;padding:4px 2px 10px}
+.msg{max-width:90%;padding:11px 14px;border-radius:16px;font-size:14px;line-height:1.55}
+.msg.u{align-self:flex-end;background:linear-gradient(135deg,#4f46e5,#9333ea);color:#fff;border-bottom-right-radius:6px;white-space:pre-wrap}
+.msg.a,.msg.e{align-self:flex-start;background:var(--zone);border:1px solid var(--line);border-bottom-left-radius:6px}
+.msg.e{border-color:color-mix(in srgb,var(--out) 40%,var(--line));color:var(--out)}
+.msg.a p{margin:0 0 8px}.msg.a ul,.msg.a ol{margin:4px 0 8px;padding-left:20px}.msg.a li{margin-bottom:3px}.msg.a h4{margin:10px 0 4px;font-size:14px}.msg.a>:last-child{margin-bottom:0}
+.msg .who{display:flex;align-items:center;gap:6px;font-size:11.5px;font-weight:600;color:var(--mute);margin-bottom:4px}.msg .who .ic{width:14px;height:14px;color:#8b5cf6}
+.typing{display:inline-flex;gap:4px;padding:4px 0}.typing i{width:7px;height:7px;border-radius:50%;background:#8b5cf6;animation:tp 1s infinite ease-in-out}.typing i:nth-child(2){animation-delay:.15s}.typing i:nth-child(3){animation-delay:.3s}
+@keyframes tp{0%,80%,100%{opacity:.25;transform:translateY(0)}40%{opacity:1;transform:translateY(-3px)}}
+.qchips{display:flex;gap:6px;flex-wrap:wrap;margin-top:6px}.qchips button{min-height:34px;border-radius:99px;font-size:12.5px;padding:0 12px;background:color-mix(in srgb,#8b5cf6 9%,var(--card));border-color:color-mix(in srgb,#8b5cf6 30%,var(--line))}
+.ask{display:flex;gap:8px;margin-top:12px}.ask input{flex:1}.ask button{width:48px;padding:0;display:grid;place-items:center}
+.aiset{margin-top:14px;border-top:1px solid var(--line);padding-top:6px}
+.aiset .steps{padding-left:20px;margin:8px 0}.aiset .steps li{font-size:13.5px;margin-bottom:4px}
+.aiwarn{padding:14px;border-radius:14px;background:var(--zone);border:1px dashed var(--line);font-size:14px}
+.aiwarn .btns{margin-top:10px}
+@media(max-width:1000px){.aicard{order:-1}.ins3{grid-template-columns:minmax(0,1fr)}.aiorb{display:none}}
+@media(prefers-reduced-motion:reduce){.typing i{animation:none}}
+
 /* ---------- mobile nav ---------- */
 .bnav,.fab{display:none}
 @media(max-width:1000px){.grid2,.grid2.even,.cols,.gtx{grid-template-columns:minmax(0,1fr)}.hero{grid-template-columns:minmax(0,1fr)}.rings{justify-content:flex-start}}
 @media(max-width:860px){
  .app{grid-template-columns:minmax(0,1fr)}.side{display:none}.tl .logo{display:grid}
  .main{padding:14px 12px 110px}
- .bnav{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));position:fixed;left:10px;right:10px;bottom:10px;z-index:20;padding:6px;border-radius:20px;background:color-mix(in srgb,#0d1226 92%,transparent);backdrop-filter:blur(12px);box-shadow:0 14px 34px -10px rgba(0,0,0,.55)}
+ .bnav{display:grid;grid-template-columns:repeat(6,minmax(0,1fr));position:fixed;left:10px;right:10px;bottom:10px;z-index:20;padding:6px;border-radius:20px;background:color-mix(in srgb,#0d1226 92%,transparent);backdrop-filter:blur(12px);box-shadow:0 14px 34px -10px rgba(0,0,0,.55)}
  .bnav a{display:flex;flex-direction:column;align-items:center;gap:2px;padding:7px 2px;border-radius:14px;color:#94a3b8;text-decoration:none;font-size:10.5px;font-weight:500;white-space:nowrap}
  .bnav a[aria-current=page]{color:#fff;background:linear-gradient(135deg,var(--x),color-mix(in srgb,var(--x) 55%,#1e1b4b))}
  .fab{display:grid;place-items:center;position:fixed;right:18px;bottom:88px;z-index:19;width:56px;height:56px;border-radius:18px;border:0;color:#fff;background:conic-gradient(from 200deg,#6366f1,#ec4899,#f59e0b,#6366f1);box-shadow:0 14px 28px -10px rgba(236,72,153,.8)}
  .fab .ic{width:26px;height:26px;stroke-width:2.4}
- body[data-page=transaksi] .fab{display:none}
+ body[data-page=transaksi] .fab,body[data-page=ai] .fab{display:none}
  #toast{bottom:96px}
  .dsum{grid-template-columns:minmax(0,1fr)}}
 @media(max-width:600px){
@@ -275,6 +304,12 @@ pre#gsPre{background:var(--zone);border:1px solid var(--line);padding:12px;borde
 <symbol id="i-target" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><circle cx="12" cy="12" r="5"/><circle cx="12" cy="12" r="1"/></symbol>
 <symbol id="i-download" viewBox="0 0 24 24"><path d="M12 4v11M7 10l5 5 5-5M4 20h16"/></symbol>
 <symbol id="i-upload" viewBox="0 0 24 24"><path d="M12 20V9M7 14l5-5 5 5M4 4h16"/></symbol>
+<symbol id="i-spark" viewBox="0 0 24 24"><path d="M12 3l1.9 4.6 4.6 1.9-4.6 1.9L12 16l-1.9-4.6L5.5 9.5l4.6-1.9z"/><path d="M19 14l.9 2.1 2.1.9-2.1.9L19 20l-.9-2.1L16 17l2.1-.9zM5 3l.6 1.4L7 5l-1.4.6L5 7l-.6-1.4L3 5l1.4-.6z"/></symbol>
+<symbol id="i-send" viewBox="0 0 24 24"><path d="M22 2 11 13M22 2l-7 20-4-9-9-4z"/></symbol>
+<symbol id="i-alert" viewBox="0 0 24 24"><path d="M12 3 2 20h20z"/><path d="M12 10v4M12 17h.01"/></symbol>
+<symbol id="i-check" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="m8 12 3 3 5-6"/></symbol>
+<symbol id="i-bulb" viewBox="0 0 24 24"><path d="M9 18h6M10 21h4M12 3a6 6 0 0 0-3.5 10.9c.6.5 1 1.2 1 2.1h5c0-.9.4-1.6 1-2.1A6 6 0 0 0 12 3z"/></symbol>
+<symbol id="i-cal" viewBox="0 0 24 24"><rect x="3" y="5" width="18" height="16" rx="2"/><path d="M3 10h18M8 3v4M16 3v4"/></symbol>
 <symbol id="i-list" viewBox="0 0 24 24"><path d="M9 6h11M9 12h11M9 18h11M4 6h.01M4 12h.01M4 18h.01"/></symbol>
 </defs></svg>
 
@@ -287,6 +322,7 @@ pre#gsPre{background:var(--zone);border:1px solid var(--line);padding:12px;borde
     <a href="#beranda" data-go="beranda" style="--x:#6366f1"><span class="mi"><svg class="ic"><use href="#i-home"/></svg></span>Beranda</a>
     <a href="#transaksi" data-go="transaksi" style="--x:#10b981"><span class="mi"><svg class="ic"><use href="#i-receipt"/></svg></span>Transaksi</a>
     <a href="#analisis" data-go="analisis" style="--x:#ec4899"><span class="mi"><svg class="ic"><use href="#i-pie"/></svg></span>Analisis</a>
+    <a href="#ai" data-go="ai" style="--x:#8b5cf6"><span class="mi"><svg class="ic"><use href="#i-spark"/></svg></span>Asisten AI</a>
     <a href="#hutang" data-go="hutang" style="--x:#f59e0b"><span class="mi"><svg class="ic"><use href="#i-scale"/></svg></span>Hutang &amp; Zakat</a>
     <a href="#atur" data-go="atur" style="--x:#0ea5e9"><span class="mi"><svg class="ic"><use href="#i-sliders"/></svg></span>Pengaturan</a>
   </nav>
@@ -315,6 +351,10 @@ pre#gsPre{background:var(--zone);border:1px solid var(--line);padding:12px;borde
     <div class="rings" id="rings"></div>
   </div>
   <div class="kpis" id="kpis"></div>
+  <div class="card">
+    <div class="ch"><h3>Insight pintar</h3><button type="button" class="aibtn" data-go="ai"><svg class="ic"><use href="#i-spark"/></svg>Tanya AI</button></div>
+    <div class="ins ins3" id="insTop"></div>
+  </div>
   <div class="grid2">
     <div class="card">
       <div class="ch"><h3 id="chTitle">Arus kas</h3><span class="badge" style="--x:#6366f1"><svg class="ic"><use href="#i-bars"/></svg></span></div>
@@ -376,6 +416,42 @@ pre#gsPre{background:var(--zone);border:1px solid var(--line);padding:12px;borde
     <div class="card"><div class="ch"><h3>Aset terkumpul</h3><span class="badge" style="--x:#8b5cf6"><svg class="ic"><use href="#i-trend"/></svg></span></div><div id="aset"></div></div>
   </div>
  </div>
+</section>
+
+<!-- ================= ASISTEN AI ================= -->
+<section class="page" data-page="ai" hidden>
+  <div class="hero aihead">
+    <div><span class="eyebrow">Asisten keuangan</span><h2>Analisa &amp; saran untuk keuanganmu</h2>
+      <p>Insight otomatis dihitung langsung di aplikasi dari catatanmu. Untuk analisa yang lebih dalam atau pertanyaan bebas, tanya AI Gemini.</p></div>
+    <div class="aiorb" aria-hidden="true"><svg class="ic"><use href="#i-spark"/></svg></div>
+  </div>
+  <div class="grid2 even">
+    <div class="card">
+      <div class="ch"><h3>Insight otomatis</h3><span class="badge" style="--x:#0d9488"><svg class="ic"><use href="#i-bulb"/></svg></span></div>
+      <p class="small muted" id="insNote" style="margin-top:0"></p>
+      <div class="ins" id="insAll"></div>
+    </div>
+    <div class="card aicard">
+      <div class="ch"><h3>Tanya AI</h3><span class="badge" style="--x:#8b5cf6"><svg class="ic"><use href="#i-spark"/></svg></span></div>
+      <div id="aiSetup"></div>
+      <div id="aiBox" hidden>
+        <div class="chat" id="chat" aria-live="polite"></div>
+        <div class="qchips" id="qchips"></div>
+        <form class="ask" id="askf" autocomplete="off"><input id="askq" maxlength="500" placeholder="Tanya apa saja tentang keuanganmu…" aria-label="Pertanyaan untuk AI"><button class="pri" type="submit" aria-label="Kirim pertanyaan"><svg class="ic"><use href="#i-send"/></svg></button></form>
+      </div>
+      <details class="aiset" id="aiSetD">
+        <summary>Pengaturan AI · Gemini API key</summary>
+        <ol class="steps">
+          <li>Buka <a href="https://aistudio.google.com/app/apikey" target="_blank" rel="noopener">aistudio.google.com/app/apikey</a> dengan akun Google-mu, klik <b>Create API key</b>, lalu salin kuncinya.</li>
+          <li>Tempel di bawah, lalu tekan <b>Simpan &amp; tes</b>. Kunci disimpan di Apps Script-mu (Script Properties), tidak di Sheet dan tidak di perangkat ini.</li>
+        </ol>
+        <label for="aiKey">Gemini API key</label><input id="aiKey" type="password" autocomplete="off" spellcheck="false" placeholder="Tempel API key di sini">
+        <div class="btns"><button class="pri" id="aiKeySave" type="button">Simpan &amp; tes</button><button id="aiKeyDel" type="button">Hapus kunci AI</button></div>
+        <div class="err" id="aiMsg"></div>
+        <p class="small muted" style="margin:6px 0 0">Privasi: saat bertanya, aplikasi mengirim ringkasan angka (total per bulan, per kategori, saldo akun, budget, target) ke Google Gemini. Catatan transaksi dan nama orang di hutang/piutang tidak dikirim. Pada paket gratis, Google dapat memakai data yang dikirim untuk meningkatkan produknya.</p>
+      </details>
+    </div>
+  </div>
 </section>
 
 <!-- ================= HUTANG & ZAKAT ================= -->
@@ -482,6 +558,7 @@ pre#gsPre{background:var(--zone);border:1px solid var(--line);padding:12px;borde
   <a href="#beranda" data-go="beranda" style="--x:#6366f1"><svg class="ic"><use href="#i-home"/></svg>Beranda</a>
   <a href="#transaksi" data-go="transaksi" style="--x:#10b981"><svg class="ic"><use href="#i-receipt"/></svg>Transaksi</a>
   <a href="#analisis" data-go="analisis" style="--x:#ec4899"><svg class="ic"><use href="#i-pie"/></svg>Analisis</a>
+  <a href="#ai" data-go="ai" style="--x:#8b5cf6"><svg class="ic"><use href="#i-spark"/></svg>AI</a>
   <a href="#hutang" data-go="hutang" style="--x:#f59e0b"><svg class="ic"><use href="#i-scale"/></svg>Hutang</a>
   <a href="#atur" data-go="atur" style="--x:#0ea5e9"><svg class="ic"><use href="#i-sliders"/></svg>Atur</a>
 </nav>
@@ -497,13 +574,13 @@ const DEBT_HEAD = ['id','jenis','nama','total','tanggal','jatuh_tempo','catatan'
 function doPost(e) {
   let b;
   try { b = JSON.parse(e.postData.contents); } catch (x) { return out_({ok:false, error:'format salah'}); }
-  return out_(handle_(b));
+  try { return out_(handle_(b)); } catch (x) { return out_({ok:false, error:String(x && x.message || x)}); }
 }
 /** Dipanggil aplikasi saat dibuka langsung dari URL Apps Script ini. */
 function apiGs(s) {
   let b;
   try { b = JSON.parse(s); } catch (x) { return JSON.stringify({ok:false, error:'format salah'}); }
-  return JSON.stringify(handle_(b));
+  try { return JSON.stringify(handle_(b)); } catch (x) { return JSON.stringify({ok:false, error:String(x && x.message || x)}); }
 }
 function handle_(b) {
   if (!b || b.key !== KUNCI) return {ok:false, error:'kunci salah'};
@@ -514,8 +591,89 @@ function handle_(b) {
     try { save_(b); return {ok:true, n:(b.tx||[]).length}; }
     finally { lock.releaseLock(); }
   }
+  if (b.action === 'aiStatus') return {ok:true, hasKey:!!PropertiesService.getScriptProperties().getProperty('GEMINI_KEY')};
+  if (b.action === 'setAiKey') return setAiKey_(b);
+  if (b.action === 'ai') return ai_(b);
   return {ok:false, error:'aksi tidak dikenal'};
 }
+
+/* ---------------- Asisten AI (Gemini) ----------------
+   Gemini API key disimpan di Script Properties proyek ini (bukan di Sheet).
+   Sekali saja: pilih fungsi izinkanAI di atas, klik Jalankan, lalu izinkan aksesnya. */
+const AI_MODEL_DEFAULT = 'gemini-3.8-flash';
+function izinkanAI() {
+  UrlFetchApp.fetch('https://generativelanguage.googleapis.com/v1beta/models', {muteHttpExceptions:true});
+  Logger.log('Izin akses AI sudah aktif.');
+}
+function setAiKey_(b) {
+  const p = PropertiesService.getScriptProperties();
+  const k = String(b.aiKey || '').trim();
+  if (!k) { p.deleteProperty('GEMINI_KEY'); return {ok:true, hasKey:false}; }
+  p.setProperty('GEMINI_KEY', k);
+  const r = gemini_('Kamu asisten singkat.', [{role:'user', parts:[{text:'Balas hanya dengan kata: OK'}]}]);
+  if (!r.ok) { p.deleteProperty('GEMINI_KEY'); return r; }
+  return {ok:true, hasKey:true, model:r.model};
+}
+function ai_(b) {
+  const q = String(b.q || '').slice(0, 1500);
+  if (!q) return {ok:false, error:'Pertanyaan kosong'};
+  const ctx = String(b.ctx || '').slice(0, 30000);
+  const system = 'Kamu adalah asisten keuangan pribadi di aplikasi "Keuangan Harian". ' +
+    'Jawab dalam Bahasa Indonesia yang ramah, jelas, dan ringkas (sekitar 250 kata kecuali diminta lebih panjang). ' +
+    'Pakai angka Rupiah dari data pengguna, beri langkah praktis yang bisa langsung dilakukan, dan gunakan poin-poin. ' +
+    'Pengguna mencatat sedekah, zakat, dan infaq; hormati nilai itu. ' +
+    'Jangan merekomendasikan membeli saham, kripto, atau produk investasi tertentu; bila membahas investasi, sebutkan bahwa kamu bukan penasihat keuangan berlisensi. ' +
+    'Bila data tidak cukup untuk menjawab, katakan dengan jujur. ' +
+    'Data keuangan pengguna (JSON, angka dalam Rupiah):\n' + ctx;
+  const hist = (Array.isArray(b.hist) ? b.hist : []).filter(function(m){ return m && m.t && (m.r === 'u' || m.r === 'a'); }).slice(-6);
+  while (hist.length && hist[0].r !== 'u') hist.shift();
+  const contents = hist.map(function(m){ return {role: m.r === 'u' ? 'user' : 'model', parts:[{text:String(m.t).slice(0, 3000)}]}; });
+  contents.push({role:'user', parts:[{text:q}]});
+  return gemini_(system, contents);
+}
+function gemini_(system, contents) {
+  const p = PropertiesService.getScriptProperties();
+  const key = p.getProperty('GEMINI_KEY');
+  if (!key) return {ok:false, error:'Gemini API key belum diisi'};
+  let model = p.getProperty('GEMINI_MODEL') || AI_MODEL_DEFAULT;
+  let r = callGemini_(model, key, system, contents);
+  if (r.code === 404) {
+    const m = pickModel_(key);
+    if (m && m !== model) { model = m; p.setProperty('GEMINI_MODEL', m); r = callGemini_(model, key, system, contents); }
+  }
+  let j = null; try { j = JSON.parse(r.body); } catch (x) {}
+  if (r.code === 200) {
+    const c = j && j.candidates && j.candidates[0];
+    const txt = c && c.content && c.content.parts ? c.content.parts.map(function(x){ return x.text || ''; }).join('').trim() : '';
+    if (!txt) return {ok:false, error:'AI tidak memberi jawaban. Coba ubah pertanyaannya.'};
+    return {ok:true, text:txt, model:model};
+  }
+  if (r.code === 429) return {ok:false, error:'Batas pemakaian gratis Gemini sedang habis. Coba lagi beberapa menit lagi.'};
+  const msg = j && j.error && j.error.message ? String(j.error.message).slice(0, 200) : '';
+  if (r.code === 400 || r.code === 401 || r.code === 403) return {ok:false, error:'Gemini menolak permintaan' + (msg ? ': ' + msg : '. Cek API key-mu.')};
+  return {ok:false, error:'Gemini error ' + r.code + (msg ? ': ' + msg : '')};
+}
+function callGemini_(model, key, system, contents) {
+  const res = UrlFetchApp.fetch('https://generativelanguage.googleapis.com/v1beta/models/' + encodeURIComponent(model) + ':generateContent', {
+    method:'post', contentType:'application/json', muteHttpExceptions:true, headers:{'x-goog-api-key':key},
+    payload: JSON.stringify({systemInstruction:{parts:[{text:system}]}, contents:contents, generationConfig:{temperature:0.6, maxOutputTokens:4096}})
+  });
+  return {code:res.getResponseCode(), body:res.getContentText()};
+}
+/** Bila model bawaan sudah tidak tersedia, pilih model "flash" terbaru yang ada. */
+function pickModel_(key) {
+  const res = UrlFetchApp.fetch('https://generativelanguage.googleapis.com/v1beta/models?pageSize=200', {headers:{'x-goog-api-key':key}, muteHttpExceptions:true});
+  if (res.getResponseCode() !== 200) return null;
+  let all = []; try { all = JSON.parse(res.getContentText()).models || []; } catch (x) {}
+  const ok = all.filter(function(m){ return (m.supportedGenerationMethods || []).indexOf('generateContent') >= 0 && /flash/.test(m.name) && !/(tts|image|live|audio|embed)/.test(m.name); })
+    .map(function(m){ return m.name.replace('models/', ''); });
+  const stable = ok.filter(function(n){ return !/(lite|preview|exp)/.test(n); });
+  const list = stable.length ? stable : ok;
+  list.sort(function(a, b){ return vnum_(b) - vnum_(a); });
+  return list[0] || null;
+}
+function vnum_(n) { const m = n.match(/(\d+(?:\.\d+)?)/); return m ? parseFloat(m[1]) : 0; }
+
 /** Membuka aplikasi dari file HTML bernama "index" di proyek Apps Script ini. */
 function doGet() {
   try {
@@ -642,7 +800,7 @@ function render(){
  else h=lbl+': defisit '+rps(-avail)+', uang keluar melebihi uang yang ada';
  if(list.length&&t.masuk>0){const sp=pct(t.sedekah,t.masuk),sv=pct(t.investasi+t.tabungan,t.masuk);
   sub='Sedekah '+fp(sp)+' dari pemasukan (target '+fp(+S.set.tSed||0)+') · Investasi + tabungan '+fp(sv)+' (target '+fp(+S.set.tSave||0)+')'}
- if(list.length&&per.k!=='hari'&&carry)sub='Sisa dibawa dari sebelum '+lbl+' '+rps(carry)+' · masuk '+rps(t.masuk)+' · keluar '+rps(t.out)+(sub?' · '+sub:'');
+ if(list.length&&per.k!=='hari'&&carry)sub='Sisa dibawa dari sebelum '+lbl+' '+rps(carry)+' · masuk '+rps(t.masuk)+' · uang keluar '+rps(t.out)+(sub?' · '+sub:'');
  $('#head').textContent=h;$('#sub').textContent=sub;
  $('#emptyCta').hidden=!(loaded&&!all.length&&!demo);
  // KPIs
@@ -664,7 +822,7 @@ function render(){
  // accounts
  const bal=balances(all);
  $('#acc').innerHTML=Object.entries(bal).map(([n,v],i)=>`<div style="--x:${PAL[(i*3+4)%PAL.length]}"><span class="aic">${ic(/bank|bca|bri|bni|mandiri|rek/i.test(n)?'landmark':/wallet|ovo|dana|gopay|shopee/i.test(n)?'phone':'wallet')}</span><span class="an">${esc(n)}</span><b${v<0?' class="over"':''}>${rp(v)}</b></div>`).join('');
- renderChart(all);renderCats(list,t);renderSide(all,list,t,r);renderList(list);renderDebts();renderZakat(bal);
+ renderIns();renderChart(all);renderCats(list,t);renderSide(all,list,t,r);renderList(list);renderDebts();renderZakat(bal);
 }
 function balances(all){const b={};for(const a of S.set.akun)b[a.n]=+a.s||0;for(const x of all){const k=x.ak||'Cash';if(b[k]==null)b[k]=0;if(x.t==='masuk')b[k]+=x.a;else if(x.t==='kas')b[k]+=(x.dir||0)*x.a;else if(x.t==='transfer'){b[k]-=x.a;const j=x.ke||'';if(j){if(b[j]==null)b[j]=0;b[j]+=x.a}}else b[k]-=x.a}return b}
 
@@ -997,11 +1155,123 @@ $('#gsJoinBtn').addEventListener('click',()=>{const m=$('#gsMsg');m.textContent=
  if(!c){m.textContent='Kode sambung tidak valid. Pastikan disalin utuh, diawali KH1.';return}
  $('#gsKey').value=c.key;$('#gsUrl').value=c.url;gsCode();$('#gsJoin').value='';$('#gsConn').click()});
 
+/* ---------- insight otomatis ---------- */
+const LV={bad:'var(--out)',warn:'var(--sed)',good:'var(--in)',info:'var(--brand)'};
+function insights(){
+ const all=allTx(),D=S.debts||[],d0=pd(per.a),y=d0.getFullYear(),m=d0.getMonth(),mn=BLN[m],pmn=BLN[(m+11)%12];
+ const mr=range('bulan',ymd(new Date(y,m,1))),ml=all.filter(inR(mr)),t=tot(ml);
+ const pl=all.filter(inR(range('bulan',ymd(new Date(y,m-1,1))))),p=tot(pl);
+ const nd=new Date(y,m+1,0).getDate(),isNow=TODAY>=mr[0]&&TODAY<=mr[1],el=isNow?pd(TODAY).getDate():nd,left=nd-el;
+ const carry=tot(all.filter(x=>x.d<mr[0])).sisa,avail=carry+t.sisa;
+ const out=[];const add=(lvl,icn,title,text,score,priv)=>out.push({lvl,icn,title,text,score,priv});
+ if(!ml.length){add('info','bulb','Belum ada catatan di '+mn,'Catat pemasukan dan pengeluaran supaya analisa otomatis bisa dibuat.',1);return out}
+ // budget
+ const bud=S.set.budget||{},sp=Object.fromEntries(sumBy(ml.filter(x=>x.t==='keluar'),x=>x.c));
+ for(const[c,bv]of Object.entries(bud)){const b=+bv||0;if(!b)continue;const v=sp[c]||0;
+  if(v>b)add('bad','alert','Budget '+c+' terlampaui','Sudah '+rp(v)+' dari budget '+rp(b)+', lewat '+rp(v-b)+'.',90+v/b);
+  else if(isNow&&el>=5&&left>0){const pr=v/el*nd;if(pr>b*1.05&&v>b*.4)add('warn','cal','Budget '+c+' bisa terlampaui','Dengan laju sekarang, diperkirakan '+rp(pr)+' di akhir bulan (budget '+rp(b)+'). Usahakan maksimal '+rp((b-v)/left)+' per hari.',70+pr/b)}}
+ // laju pengeluaran
+ if(isNow&&el>=5&&left>0&&p.keluar>0){const pr=t.keluar/el*nd;
+  if(pr>p.keluar*1.15)add('warn','trend','Pengeluaran lebih cepat dari '+pmn,'Perkiraan pengeluaran akhir bulan '+rp(pr)+', naik '+fp(pct(pr-p.keluar,p.keluar))+' dari '+pmn+' ('+rp(p.keluar)+').',60);
+  else if(pr<p.keluar*.9)add('good','check','Lebih hemat dari '+pmn,'Perkiraan pengeluaran akhir bulan '+rp(pr)+', lebih rendah dari '+pmn+' ('+rp(p.keluar)+'). Pertahankan!',30)}
+ // batas aman harian
+ if(isNow){const days=left+1;if(avail>0)add('info','wallet','Batas aman belanja harian','Uang tersedia '+rp(avail)+' untuk '+days+' hari sampai akhir '+mn+': sekitar '+rp(avail/days)+' per hari.',55);
+  else if(avail<0)add('bad','alert','Uang tersedia sudah minus','Uang keluar melebihi uang yang ada sebesar '+rp(-avail)+'. Tunda pengeluaran yang tidak mendesak.',95)}
+ // kategori melonjak
+ const pc=Object.fromEntries(sumBy(pl.filter(x=>x.t==='keluar'),x=>x.c));let jb=null;
+ for(const[c,v]of Object.entries(sp)){const pv=pc[c]||0,inc=v-pv;if(pv>0&&inc>100000&&v>pv*1.3&&(!jb||inc>jb[2]))jb=[c,v,inc,pv]}
+ if(jb)add('warn','out',jb[0]+' naik tajam','Naik '+rp(jb[2])+' dibanding '+pmn+' ('+rp(jb[3])+' menjadi '+rp(jb[1])+').',50);
+ // target tabungan & sedekah
+ if(t.masuk>0){const sv=t.investasi+t.tabungan,ts=+S.set.tSave||0,td=+S.set.tSed||0;
+  if(ts){const need=t.masuk*ts/100;if(sv>=need)add('good','safe','Target tabungan tercapai','Investasi + tabungan '+fp(pct(sv,t.masuk))+' dari pemasukan (target '+fp(ts)+').',25);
+   else add('warn','safe','Target tabungan belum tercapai','Baru '+fp(pct(sv,t.masuk))+' dari pemasukan. Sisihkan '+rp(need-sv)+' lagi untuk mencapai '+fp(ts)+'.',58)}
+  if(td){const need=t.masuk*td/100;if(t.sedekah<need)add('info','heart','Sedekah bulan ini','Kurang '+rp(need-t.sedekah)+' untuk mencapai target '+fp(td)+' dari pemasukan.',40);
+   else add('good','heart','Target sedekah tercapai','Sedekah '+rp(t.sedekah)+' ('+fp(pct(t.sedekah,t.masuk))+' dari pemasukan). Semoga berkah!',20)}}
+ // hutang & piutang jatuh tempo
+ for(const d of D){const s=sisaD(d);if(s<=0||!d.jt)continue;const dd=Math.round((pd(d.jt)-pd(TODAY))/864e5),h=d.j==='hutang',nm=(h?'Hutang ke ':'Piutang dari ')+d.nama;
+  if(dd<0)add(h?'bad':'warn','cal',nm+' lewat jatuh tempo','Sisa '+rp(s)+', jatuh tempo '+tglS(d.jt)+'.'+(h?'':' Saatnya menagih dengan baik.'),85,1);
+  else if(dd<=7)add('warn','cal',nm+' jatuh tempo '+(dd?dd+' hari lagi':'hari ini'),'Sisa '+rp(s)+'.'+(h?' Siapkan dananya dari sekarang.':''),80,1)}
+ // dana darurat
+ const hk=[1,2,3].map(i=>tot(all.filter(inR(range('bulan',ymd(new Date(y,m-i,1)))))).keluar).filter(v=>v>0);
+ const avgK=hk.length?hk.reduce((a,b)=>a+b,0)/hk.length:t.keluar,dar=all.filter(x=>x.t==='tabungan'&&/darurat/i.test(x.c)&&x.d<=mr[1]).reduce((a,x)=>a+x.a,0);
+ if(avgK>0){const r=dar/avgK,rf=r.toLocaleString('id-ID',{maximumFractionDigits:1});
+  if(r<3)add(r<1?'warn':'info','shield',dar?'Dana darurat baru '+rf+'× pengeluaran':'Belum ada dana darurat','Idealnya 3–6× pengeluaran bulanan, sekitar '+rp(avgK*3)+' sampai '+rp(avgK*6)+'. Saat ini '+rp(dar)+'.',r<1?62:35);
+  else add('good','shield','Dana darurat aman','Sudah '+rf+'× pengeluaran bulanan rata-rata ('+rp(dar)+').',15)}
+ // pengeluaran terbesar
+ const kx=ml.filter(x=>x.t==='keluar'),big=kx.slice().sort((a,b)=>b.a-a.a)[0];
+ if(big&&kx.length>3&&big.a>=t.keluar*.3)add('info','receipt','Pengeluaran terbesar bulan ini',big.c+(big.n?' ('+big.n+')':'')+' '+rp(big.a)+', '+fp(pct(big.a,t.keluar))+' dari total pengeluaran.',30,1);
+ // kebiasaan mencatat
+ if(isNow){const has=new Set(all.map(x=>x.d));let st=0;for(let i=0;i<90;i++){const q=new Date();q.setDate(q.getDate()-i);if(has.has(ymd(q)))st++;else if(i)break}
+  if(st>=3)add('good','check','Rajin mencatat '+(st>=90?'90+':st)+' hari berturut-turut','Kebiasaan ini membuat analisa makin akurat.',10);
+  else if(!has.has(TODAY))add('info','receipt','Belum ada catatan hari ini','Catat pengeluaran hari ini selagi masih ingat.',12)}
+ return out.sort((a,b)=>b.score-a.score)}
+const insCard=i=>`<div class="insc" style="--x:${LV[i.lvl]}"><span class="lic">${ic(i.icn)}</span><div><b>${esc(i.title)}</b><p>${esc(i.text)}</p></div></div>`;
+function renderIns(){const I=insights(),d0=pd(per.a);
+ $('#insTop').innerHTML=I.slice(0,3).map(insCard).join('');
+ $('#insAll').innerHTML=I.map(insCard).join('');
+ $('#insNote').textContent='Berdasarkan catatan '+BLN[d0.getMonth()]+' '+d0.getFullYear()+'. Ganti bulan lewat pilihan periode di atas.'}
+
+/* ---------- asisten AI (Gemini lewat Apps Script) ---------- */
+let CHAT=[],aiBusy=false,aiHas=null;
+const QS=['Analisa keuanganku bulan ini','Di mana saya bisa berhemat?','Berapa yang aman saya tabung tiap bulan?','Apakah dana daruratku sudah cukup?','Buatkan rencana anggaran bulan depan'];
+function aiCtx(){const all=allTx(),D=S.debts||[],d0=pd(per.a),y=d0.getFullYear(),m=d0.getMonth(),hist=[];
+ for(let i=5;i>=0;i--){const dm=new Date(y,m-i,1),l=all.filter(inR(range('bulan',ymd(dm)))),t=tot(l);
+  hist.push({bulan:BLN[dm.getMonth()]+' '+dm.getFullYear(),pemasukan:t.masuk,pengeluaran:t.keluar,sedekah:t.sedekah,investasi:t.investasi,tabungan:t.tabungan,
+   pengeluaran_per_kategori:Object.fromEntries(sumBy(l.filter(x=>x.t==='keluar'),x=>x.c)),pemasukan_per_kategori:Object.fromEntries(sumBy(l.filter(x=>x.t==='masuk'),x=>x.c))})}
+ const r=range('bulan',ymd(new Date(y,m,1))),t=tot(all.filter(inR(r))),carry=tot(all.filter(x=>x.d<r[0])).sisa;
+ const act=D.filter(d=>sisaD(d)>0),sum=j=>act.filter(d=>d.j===j).reduce((a,d)=>a+sisaD(d),0);
+ return{hari_ini:TODAY,bulan_dianalisa:BLN[m]+' '+y,sisa_bawaan_dari_bulan_sebelumnya:carry,uang_tersedia_bulan_ini:carry+t.sisa,saldo_akun:balances(all),
+  budget_bulanan:S.set.budget,target_persen_dari_pemasukan:{sedekah:S.set.tSed,investasi_dan_tabungan:S.set.tSave},riwayat_6_bulan:hist,
+  aset_terkumpul:{investasi:Object.fromEntries(sumBy(all.filter(x=>x.t==='investasi'),x=>x.c)),tabungan:Object.fromEntries(sumBy(all.filter(x=>x.t==='tabungan'),x=>x.c))},
+  hutang_saya:{sisa:sum('hutang'),jumlah:act.filter(d=>d.j==='hutang').length,lewat_jatuh_tempo:act.filter(d=>d.j==='hutang'&&d.jt&&d.jt<TODAY).length},
+  piutang:{sisa:sum('piutang'),jumlah:act.filter(d=>d.j==='piutang').length},
+  insight_otomatis:insights().filter(i=>!i.priv).map(i=>i.title+': '+i.text)}}
+function mdh(s){const L=esc(s).split('\n');let h='',lt=null;const close=()=>{if(lt){h+='</'+lt+'>';lt=null}};
+ const inl=x=>x.replace(/\*\*(.+?)\*\*/g,'<b>$1</b>').replace(/(^|[^*])\*([^*\n]+)\*(?!\*)/g,'$1<i>$2</i>');
+ for(let l of L){l=l.replace(/\s+$/,'');let m;
+  if((m=l.match(/^\s*[-*•]\s+(.*)/))){if(lt!=='ul'){close();h+='<ul>';lt='ul'}h+='<li>'+inl(m[1])+'</li>'}
+  else if((m=l.match(/^\s*\d+[.)]\s+(.*)/))){if(lt!=='ol'){close();h+='<ol>';lt='ol'}h+='<li>'+inl(m[1])+'</li>'}
+  else if((m=l.match(/^#{1,4}\s+(.*)/))){close();h+='<h4>'+inl(m[1])+'</h4>'}
+  else if(!l.trim())close();
+  else{close();h+='<p>'+inl(l)+'</p>'}}
+ close();return h}
+function renderChat(){const who='<div class="who">'+ic('spark')+'Asisten AI</div>';
+ const hi=CHAT.length?'':`<div class="msg a">${who}<p>Halo! Saya bisa menganalisa catatan keuanganmu, mencari pos yang bisa dihemat, dan membantu menyusun rencana anggaran. Pilih pertanyaan di bawah atau ketik sendiri.</p></div>`;
+ $('#chat').innerHTML=hi+CHAT.map(m=>m.r==='u'?`<div class="msg u">${esc(m.t)}</div>`:m.r==='e'?`<div class="msg e">${esc(m.t)}</div>`:`<div class="msg a">${who}${mdh(m.t)}</div>`).join('')+(aiBusy?`<div class="msg a">${who}<span class="typing" aria-label="AI sedang menulis"><i></i><i></i><i></i></span></div>`:'');
+ $('#qchips').innerHTML=QS.map(q=>`<button type="button" data-q="${esc(q)}">${esc(q)}</button>`).join('');
+ const c=$('#chat');c.scrollTop=c.scrollHeight}
+function aiErr(m){m=String(m||'');if(/aksi tidak dikenal/.test(m))return'Kode Apps Script-mu masih versi lama. Ganti dengan kode terbaru lalu terapkan versi baru.';
+ if(/UrlFetchApp|izin|permission|authoriz/i.test(m))return'Apps Script belum diizinkan memakai AI. Buka Apps Script, pilih fungsi izinkanAI, klik Jalankan, lalu izinkan aksesnya.';return m}
+function aiUI(){const st=$('#aiSetup'),box=$('#aiBox');let h='';
+ if(!SH)h=`<div class="aiwarn"><b>Hubungkan Google Sheet dulu.</b><br>AI berjalan lewat Apps Script milikmu, jadi aplikasi perlu tersambung ke Google Sheet pribadimu.<div class="btns"><button type="button" class="pri" data-go="atur">Buka Pengaturan</button></div></div>`;
+ else if(aiHas==='old'||aiHas==='perm')h=`<div class="aiwarn">${esc(aiErr(aiHas==='old'?'aksi tidak dikenal':'permission'))}</div>`;
+ else if(aiHas===false)h=`<div class="aiwarn"><b>Satu langkah lagi:</b> isi Gemini API key di <b>Pengaturan AI</b> di bawah. Gratis dari Google AI Studio.</div>`;
+ else if(aiHas===null)h='<div class="aiwarn muted">Mengecek status AI…</div>';
+ st.innerHTML=h;st.hidden=!h;box.hidden=aiHas!==true;
+ if(aiHas===false)$('#aiSetD').open=true;
+ if(aiHas===true)renderChat()}
+async function aiStatus(force){if(!SH){aiUI();return}if(aiHas===true&&!force){aiUI();return}aiHas=null;aiUI();
+ try{const j=await api(SH,{action:'aiStatus'});aiHas=!!j.hasKey}catch(e){const m=String(e.message);aiHas=/aksi tidak dikenal/.test(m)?'old':/UrlFetchApp|permission|authoriz/i.test(m)?'perm':false;if(aiHas===false)$('#aiMsg').textContent='Gagal cek status AI: '+m}
+ aiUI()}
+async function ask(q){q=String(q||'').trim();if(!q||aiBusy||!SH)return;
+ CHAT.push({r:'u',t:q});aiBusy=true;renderChat();
+ try{const hist=CHAT.filter(m=>m.r!=='e').slice(0,-1).slice(-6);const j=await api(SH,{action:'ai',q,ctx:JSON.stringify(aiCtx()),hist});CHAT.push({r:'a',t:j.text})}
+ catch(e){CHAT.push({r:'e',t:'Gagal: '+aiErr(e.message)})}
+ aiBusy=false;renderChat()}
+$('#askf').addEventListener('submit',e=>{e.preventDefault();const q=$('#askq').value;$('#askq').value='';ask(q)});
+$('#qchips').addEventListener('click',e=>{const b=e.target.closest('[data-q]');if(b)ask(b.dataset.q)});
+$('#aiKeySave').addEventListener('click',async()=>{const m=$('#aiMsg'),k=$('#aiKey').value.trim(),b=$('#aiKeySave');m.textContent='';
+ if(!SH){m.textContent='Hubungkan Google Sheet dulu di Pengaturan.';return}if(k.length<20){m.textContent='API key terlalu pendek. Salin utuh dari Google AI Studio.';return}
+ b.disabled=true;b.textContent='Mengetes…';
+ try{await api(SH,{action:'setAiKey',aiKey:k});$('#aiKey').value='';aiHas=true;$('#aiSetD').open=false;toast('AI aktif. Silakan bertanya!');aiUI()}
+ catch(e){m.textContent='Gagal: '+aiErr(e.message)}finally{b.disabled=false;b.textContent='Simpan & tes'}});
+twoStep($('#aiKeyDel'),'Hapus kunci AI',async()=>{if(!SH)return;try{await api(SH,{action:'setAiKey',aiKey:''});aiHas=false;CHAT=[];aiUI();toast('Kunci AI dihapus')}catch(e){$('#aiMsg').textContent='Gagal: '+aiErr(e.message)}});
+
 /* ---------- halaman ---------- */
-const PG={beranda:'Beranda',transaksi:'Transaksi',analisis:'Analisis',hutang:'Hutang & Zakat',atur:'Pengaturan'};
+const PG={ai:'Asisten AI',beranda:'Beranda',transaksi:'Transaksi',analisis:'Analisis',hutang:'Hutang & Zakat',atur:'Pengaturan'};
 function go(p){if(!PG[p])p='beranda';document.body.dataset.page=p;document.querySelectorAll('.page').forEach(s=>s.hidden=s.dataset.page!==p);
  document.querySelectorAll('a[data-go]').forEach(a=>a.setAttribute('aria-current',a.dataset.go===p?'page':'false'));
- $('#ptitle').textContent=PG[p];try{if(location.hash!=='#'+p)history.replaceState(null,'','#'+p)}catch(e){}window.scrollTo(0,0);requestAnimationFrame(draw)}
+ $('#ptitle').textContent=PG[p];try{if(location.hash!=='#'+p)history.replaceState(null,'','#'+p)}catch(e){}window.scrollTo(0,0);requestAnimationFrame(draw);if(p==='ai')aiStatus()}
 document.addEventListener('click',e=>{const a=e.target.closest('[data-go]');if(!a)return;e.preventDefault();go(a.dataset.go);if(a.classList.contains('fab'))setTimeout(()=>$('#amt').focus(),60)});
 window.addEventListener('hashchange',()=>go(location.hash.slice(1)));
 {const d=new Date();$('#pdate').textContent=HARI[d.getDay()]+', '+d.getDate()+' '+BLN[d.getMonth()]+' '+d.getFullYear()}
