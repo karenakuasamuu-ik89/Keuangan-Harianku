@@ -611,6 +611,7 @@ function setAiKey_(b) {
   if (!k) { p.deleteProperty('GEMINI_KEY'); return {ok:true, hasKey:false}; }
   p.setProperty('GEMINI_KEY', k);
   const r = gemini_('Kamu asisten singkat.', [{role:'user', parts:[{text:'Balas hanya dengan kata: OK'}]}]);
+  if (!r.ok && r.busy) return {ok:true, hasKey:true, note:'API key disimpan. Server Gemini sedang sibuk, jadi tesnya belum bisa dijalankan. Coba bertanya lagi sebentar lagi.'};
   if (!r.ok) { p.deleteProperty('GEMINI_KEY'); return r; }
   return {ok:true, hasKey:true, model:r.model};
 }
@@ -641,6 +642,15 @@ function gemini_(system, contents) {
     const m = pickModel_(key);
     if (m && m !== model) { model = m; p.setProperty('GEMINI_MODEL', m); r = callGemini_(model, key, system, contents); }
   }
+  // Server Gemini sibuk (503/500): tunggu sebentar lalu coba lagi, kemudian coba model cadangan.
+  if (busy_(r.code)) { Utilities.sleep(1500); r = callGemini_(model, key, system, contents); }
+  if (busy_(r.code)) {
+    const alt = flashModels_(key).filter(function(n){ return n !== model; }).slice(0, 3);
+    for (let i = 0; i < alt.length && busy_(r.code); i++) {
+      const r2 = callGemini_(alt[i], key, system, contents);
+      if (r2.code === 200 || !busy_(r2.code)) { r = r2; if (r2.code === 200) model = alt[i]; }
+    }
+  }
   let j = null; try { j = JSON.parse(r.body); } catch (x) {}
   if (r.code === 200) {
     const c = j && j.candidates && j.candidates[0];
@@ -648,6 +658,7 @@ function gemini_(system, contents) {
     if (!txt) return {ok:false, error:'AI tidak memberi jawaban. Coba ubah pertanyaannya.'};
     return {ok:true, text:txt, model:model};
   }
+  if (busy_(r.code)) return {ok:false, busy:true, error:'Server Gemini sedang sibuk karena banyak pengguna. Biasanya hanya sebentar, coba lagi 1–2 menit lagi.'};
   if (r.code === 429) return {ok:false, error:'Batas pemakaian gratis Gemini sedang habis. Coba lagi beberapa menit lagi.'};
   const msg = j && j.error && j.error.message ? String(j.error.message).slice(0, 200) : '';
   if (r.code === 400 || r.code === 401 || r.code === 403) return {ok:false, error:'Gemini menolak permintaan' + (msg ? ': ' + msg : '. Cek API key-mu.')};
@@ -660,18 +671,24 @@ function callGemini_(model, key, system, contents) {
   });
   return {code:res.getResponseCode(), body:res.getContentText()};
 }
-/** Bila model bawaan sudah tidak tersedia, pilih model "flash" terbaru yang ada. */
-function pickModel_(key) {
+function busy_(c) { return c === 503 || c === 500 || c === 502 || c === 504; }
+/** Daftar model "flash" yang tersedia: versi stabil terbaru dulu, lalu versi lite. Disimpan 6 jam. */
+function flashModels_(key) {
+  const cache = CacheService.getScriptCache();
+  const hit = cache.get('kh_flash_models');
+  if (hit) { try { return JSON.parse(hit); } catch (x) {} }
   const res = UrlFetchApp.fetch('https://generativelanguage.googleapis.com/v1beta/models?pageSize=200', {headers:{'x-goog-api-key':key}, muteHttpExceptions:true});
-  if (res.getResponseCode() !== 200) return null;
+  if (res.getResponseCode() !== 200) return [];
   let all = []; try { all = JSON.parse(res.getContentText()).models || []; } catch (x) {}
   const ok = all.filter(function(m){ return (m.supportedGenerationMethods || []).indexOf('generateContent') >= 0 && /flash/.test(m.name) && !/(tts|image|live|audio|embed)/.test(m.name); })
     .map(function(m){ return m.name.replace('models/', ''); });
-  const stable = ok.filter(function(n){ return !/(lite|preview|exp)/.test(n); });
-  const list = stable.length ? stable : ok;
-  list.sort(function(a, b){ return vnum_(b) - vnum_(a); });
-  return list[0] || null;
+  const rank = function(n){ return (/(preview|exp)/.test(n) ? 2 : /lite/.test(n) ? 1 : 0); };
+  ok.sort(function(a, b){ return rank(a) - rank(b) || vnum_(b) - vnum_(a); });
+  cache.put('kh_flash_models', JSON.stringify(ok), 21600);
+  return ok;
 }
+/** Bila model bawaan sudah tidak tersedia, pilih model "flash" terbaru yang ada. */
+function pickModel_(key) { return flashModels_(key)[0] || null; }
 function vnum_(n) { const m = n.match(/(\d+(?:\.\d+)?)/); return m ? parseFloat(m[1]) : 0; }
 
 /** Membuka aplikasi dari file HTML bernama "index" di proyek Apps Script ini. */
@@ -1115,7 +1132,7 @@ async function push(){if(!SH||demo)return;if(pushing){again=true;return}pushing=
  finally{pushing=false;if(again){again=false;push()}}}
 function fromSheet(j){S.set=fixSet(j.set||S.set);const m={};for(const x of j.tx||[]){if(!/^\d{4}-\d{2}-\d{2}$/.test(x.d)||!TY[x.t])continue;const k=x.d.slice(0,7);(m[k]||(m[k]=[])).push(x)}S.months=m;S.debts=Array.isArray(j.debts)?j.debts:[]}
 async function pull(){setSync('Memuat dari Google Sheet…');const j=await api(SH,{action:'load'});fromSheet(j);ls.set(LK,JSON.stringify(S));ls.del(DK);boot();setSync('Tersinkron ke Google Sheet '+jam());gsInfo()}
-async function startSheet(){SH=cfg();if(!SH)return;mode='sheet';gsUI();
+async function startSheet(){SH=cfg();if(!SH)return;mode='sheet';gsUI();aiRefresh();
  try{if(ls.get(DK)==='1')await push();else await pull()}catch(e){setSync('Google Sheet tidak terjangkau, memakai data di perangkat');toast('Google Sheet tidak terjangkau: '+e.message,1)}}
 function gsInfo(){const el=$('#gsInfo');if(el&&SH)el.textContent='Sinkron terakhir '+jam()+' · '+allTx().length+' transaksi'}
 function gsCode(){const k=cleanKey($('#gsKey').value)||'GANTI-DENGAN-KUNCI-RAHASIAMU';$('#gsPre').textContent=$('#gsSrc').textContent.trim().replace('GANTI-DENGAN-KUNCI-RAHASIAMU',k)}
@@ -1126,7 +1143,7 @@ $('#gsKey').addEventListener('input',()=>{const v=cleanKey($('#gsKey').value);if
 $('#gsCopy').addEventListener('click',()=>{const t=$('#gsPre').textContent;try{navigator.clipboard.writeText(t).then(()=>toast('Kode disalin'),()=>toast('Pilih teks kodenya lalu salin manual',1))}catch(e){toast('Pilih teks kodenya lalu salin manual',1)}});
 async function finish(c,useSheet,j){SH=c;mode='sheet';ls.set(SK,JSON.stringify(c));ls.del('kh-key-draft');pend=null;
  if(useSheet){fromSheet(j);ls.set(LK,JSON.stringify(S));ls.del(DK);boot();setSync('Tersinkron ke Google Sheet '+jam())}else await push();
- gsUI();gsInfo();toast('Google Sheet terhubung')}
+ gsUI();gsInfo();aiHas=null;aiRefresh();toast('Google Sheet terhubung')}
 $('#gsConn').addEventListener('click',async()=>{const m=$('#gsMsg');m.textContent='';const url=GAS?'gas':$('#gsUrl').value.trim(),key=cleanKey($('#gsKey').value);
  if(key.length<12){m.textContent='Kunci rahasia minimal 12 karakter.';return}
  if(!GAS&&!goodUrl(url)){m.textContent='URL harus berbentuk https://script.google.com/macros/s/…/exec';return}
@@ -1139,7 +1156,7 @@ $('#gsUseSheet').addEventListener('click',()=>{if(pend)finish(pend.c,true,pend.j
 $('#gsUseLocal').addEventListener('click',()=>{if(pend)finish(pend.c,false,pend.j)});
 $('#gsPush').addEventListener('click',()=>{clearTimeout(pushT);push()});
 $('#gsPull').addEventListener('click',async()=>{if(ls.get(DK)==='1'){toast('Ada perubahan yang belum tersinkron. Tekan Sinkron sekarang dulu.',1);return}try{await pull();toast('Data dimuat dari Sheet')}catch(e){toast('Gagal memuat: '+e.message,1)}});
-function disconnect(wipe){clearTimeout(pushT);ls.del(SK);ls.del(DK);SH=null;mode='local';if(wipe){ls.del(LK);S={set:DEF(),months:{},debts:[]};boot()}gsUI();setSync('Tersimpan di perangkat ini');toast(wipe?'Terputus. Data di perangkat ini dihapus, data di Sheet tetap ada.':'Terputus dari Google Sheet')}
+function disconnect(wipe){clearTimeout(pushT);ls.del(SK);ls.del(DK);SH=null;aiHas=null;CHAT=[];setTimeout(aiRefresh);mode='local';if(wipe){ls.del(LK);S={set:DEF(),months:{},debts:[]};boot()}gsUI();setSync('Tersimpan di perangkat ini');toast(wipe?'Terputus. Data di perangkat ini dihapus, data di Sheet tetap ada.':'Terputus dari Google Sheet')}
 twoStep($('#gsOff1'),'Putuskan',()=>disconnect(false));
 twoStep($('#gsOff2'),'Putuskan & hapus data di perangkat ini',()=>disconnect(true));
 
@@ -1213,6 +1230,7 @@ function renderIns(){const I=insights(),d0=pd(per.a);
 
 /* ---------- asisten AI (Gemini lewat Apps Script) ---------- */
 let CHAT=[],aiBusy=false,aiHas=null;
+function aiRefresh(){if(document.body.dataset.page==='ai')aiStatus()}
 const QS=['Analisa keuanganku bulan ini','Di mana saya bisa berhemat?','Berapa yang aman saya tabung tiap bulan?','Apakah dana daruratku sudah cukup?','Buatkan rencana anggaran bulan depan'];
 function aiCtx(){const all=allTx(),D=S.debts||[],d0=pd(per.a),y=d0.getFullYear(),m=d0.getMonth(),hist=[];
  for(let i=5;i>=0;i--){const dm=new Date(y,m-i,1),l=all.filter(inR(range('bulan',ymd(dm)))),t=tot(l);
@@ -1237,10 +1255,10 @@ function mdh(s){const L=esc(s).split('\n');let h='',lt=null;const close=()=>{if(
  close();return h}
 function renderChat(){const who='<div class="who">'+ic('spark')+'Asisten AI</div>';
  const hi=CHAT.length?'':`<div class="msg a">${who}<p>Halo! Saya bisa menganalisa catatan keuanganmu, mencari pos yang bisa dihemat, dan membantu menyusun rencana anggaran. Pilih pertanyaan di bawah atau ketik sendiri.</p></div>`;
- $('#chat').innerHTML=hi+CHAT.map(m=>m.r==='u'?`<div class="msg u">${esc(m.t)}</div>`:m.r==='e'?`<div class="msg e">${esc(m.t)}</div>`:`<div class="msg a">${who}${mdh(m.t)}</div>`).join('')+(aiBusy?`<div class="msg a">${who}<span class="typing" aria-label="AI sedang menulis"><i></i><i></i><i></i></span></div>`:'');
+ $('#chat').innerHTML=hi+CHAT.map(m=>m.r==='u'?`<div class="msg u">${esc(m.t)}</div>`:m.r==='e'?`<div class="msg e">${esc(m.t)}${m.q?`<div class="btns" style="margin-top:8px"><button type="button" data-retry="${esc(m.q)}">Coba lagi</button></div>`:''}</div>`:`<div class="msg a">${who}${mdh(m.t)}</div>`).join('')+(aiBusy?`<div class="msg a">${who}<span class="typing" aria-label="AI sedang menulis"><i></i><i></i><i></i></span></div>`:'');
  $('#qchips').innerHTML=QS.map(q=>`<button type="button" data-q="${esc(q)}">${esc(q)}</button>`).join('');
  const c=$('#chat');c.scrollTop=c.scrollHeight}
-function aiErr(m){m=String(m||'');if(/aksi tidak dikenal/.test(m))return'Kode Apps Script-mu masih versi lama. Ganti dengan kode terbaru lalu terapkan versi baru.';
+function aiErr(m){m=String(m||'');if(/error 50[0-4]|high demand|overloaded|unavailable/i.test(m))return'Server Gemini sedang sibuk karena banyak pengguna. Biasanya hanya sebentar, coba lagi 1–2 menit lagi.';if(/aksi tidak dikenal/.test(m))return'Kode Apps Script-mu masih versi lama. Ganti dengan kode terbaru lalu terapkan versi baru.';
  if(/UrlFetchApp|izin|permission|authoriz/i.test(m))return'Apps Script belum diizinkan memakai AI. Buka Apps Script, pilih fungsi izinkanAI, klik Jalankan, lalu izinkan aksesnya.';return m}
 function aiUI(){const st=$('#aiSetup'),box=$('#aiBox');let h='';
  if(!SH)h=`<div class="aiwarn"><b>Hubungkan Google Sheet dulu.</b><br>AI berjalan lewat Apps Script milikmu, jadi aplikasi perlu tersambung ke Google Sheet pribadimu.<div class="btns"><button type="button" class="pri" data-go="atur">Buka Pengaturan</button></div></div>`;
@@ -1256,14 +1274,15 @@ async function aiStatus(force){if(!SH){aiUI();return}if(aiHas===true&&!force){ai
 async function ask(q){q=String(q||'').trim();if(!q||aiBusy||!SH)return;
  CHAT.push({r:'u',t:q});aiBusy=true;renderChat();
  try{const hist=CHAT.filter(m=>m.r!=='e').slice(0,-1).slice(-6);const j=await api(SH,{action:'ai',q,ctx:JSON.stringify(aiCtx()),hist});CHAT.push({r:'a',t:j.text})}
- catch(e){CHAT.push({r:'e',t:'Gagal: '+aiErr(e.message)})}
+ catch(e){CHAT.pop();CHAT.push({r:'u',t:q});CHAT.push({r:'e',t:'Gagal: '+aiErr(e.message),q})}
  aiBusy=false;renderChat()}
 $('#askf').addEventListener('submit',e=>{e.preventDefault();const q=$('#askq').value;$('#askq').value='';ask(q)});
+$('#chat').addEventListener('click',e=>{const b=e.target.closest('[data-retry]');if(!b||aiBusy)return;const q=b.dataset.retry;const i=CHAT.length-1;if(CHAT[i]&&CHAT[i].r==='e'){CHAT.splice(i-1,2)}ask(q)});
 $('#qchips').addEventListener('click',e=>{const b=e.target.closest('[data-q]');if(b)ask(b.dataset.q)});
 $('#aiKeySave').addEventListener('click',async()=>{const m=$('#aiMsg'),k=$('#aiKey').value.trim(),b=$('#aiKeySave');m.textContent='';
  if(!SH){m.textContent='Hubungkan Google Sheet dulu di Pengaturan.';return}if(k.length<20){m.textContent='API key terlalu pendek. Salin utuh dari Google AI Studio.';return}
  b.disabled=true;b.textContent='Mengetes…';
- try{await api(SH,{action:'setAiKey',aiKey:k});$('#aiKey').value='';aiHas=true;$('#aiSetD').open=false;toast('AI aktif. Silakan bertanya!');aiUI()}
+ try{const j=await api(SH,{action:'setAiKey',aiKey:k});$('#aiKey').value='';aiHas=true;$('#aiSetD').open=false;toast(j.note||'AI aktif. Silakan bertanya!');aiUI()}
  catch(e){m.textContent='Gagal: '+aiErr(e.message)}finally{b.disabled=false;b.textContent='Simpan & tes'}});
 twoStep($('#aiKeyDel'),'Hapus kunci AI',async()=>{if(!SH)return;try{await api(SH,{action:'setAiKey',aiKey:''});aiHas=false;CHAT=[];aiUI();toast('Kunci AI dihapus')}catch(e){$('#aiMsg').textContent='Gagal: '+aiErr(e.message)}});
 
