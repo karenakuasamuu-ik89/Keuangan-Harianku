@@ -642,7 +642,7 @@ pre#gsPre{background:var(--zone);border:1px solid var(--line);padding:12px;borde
  *  Tempel di Ekstensi > Apps Script pada Google Sheet milikmu sendiri.
  *  Jangan bagikan KUNCI atau URL aplikasi web ini ke siapa pun. */
 const KUNCI = 'GANTI-DENGAN-KUNCI-RAHASIAMU';
-const VERSI = 2;
+const VERSI = 3;
 const TX_HEAD = ['id','tanggal','jenis','kategori','nominal','akun','ke_akun','catatan','arah','ts','ref','foto','sumber'];
 const DEBT_HEAD = ['id','jenis','nama','total','tanggal','jatuh_tempo','catatan','pembayaran_json','sisa','ts'];
 const DEL_HEAD = ['id','ts'];
@@ -704,13 +704,28 @@ function scan_(b) {
     'tanggal dari nota; kosongkan bila tidak terbaca (hari ini ' + String(b.today || '') + '). ' +
     'toko = nama toko/penerima singkat. catatan = ringkasan barang utama, maks 80 karakter, Bahasa Indonesia. ' +
     'Bila foto bukan nota atau total tidak terbaca, isi total 0 dan yakin "rendah".';
-  const r = gemini_('Kamu pembaca nota yang teliti. Jawab hanya JSON.',
-    [{role:'user', parts:[{inlineData:{mimeType:mime, data:img}}, {text:prompt}]}],
-    {temperature:0.1, maxOutputTokens:2048, responseMimeType:'application/json'});
-  if (!r.ok) return r;
-  let o = null;
-  try { o = JSON.parse(String(r.text).replace(/^\s*```(?:json)?/i, '').replace(/```\s*$/, '')); } catch (x) {}
-  if (!o || typeof o !== 'object') return {ok:false, error:'AI tidak bisa membaca nota ini. Coba foto ulang lebih dekat dan terang.'};
+  const parts = [{inlineData:{mimeType:mime, data:img}}, {text:prompt}];
+  const sys = 'Kamu pembaca nota yang teliti. Jawab hanya JSON.';
+  const schema = {type:'OBJECT', properties:{
+    jenis:{type:'STRING', enum:['keluar','masuk','sedekah']}, total:{type:'NUMBER'}, tanggal:{type:'STRING'},
+    toko:{type:'STRING'}, kategori:{type:'STRING'}, catatan:{type:'STRING'}, yakin:{type:'STRING', enum:['tinggi','sedang','rendah']}},
+    required:['jenis','total','tanggal','toko','kategori','catatan','yakin']};
+  // Model Gemini terbaru "berpikir" dulu dan itu ikut memakai jatah token, jadi jatahnya dibuat longgar.
+  let r = gemini_(sys, [{role:'user', parts:parts}], {temperature:0.1, maxOutputTokens:8192, responseMimeType:'application/json', responseSchema:schema});
+  let o = r.ok ? notaJson_(r.text) : null;
+  // Cadangan: bila mode JSON ditolak model ini atau jawabannya terpotong/tidak terbaca, ulangi tanpa skema.
+  if (!o || !(notaTotal_(o) > 0)) {
+    const r2 = gemini_(sys, [{role:'user', parts:parts}], {temperature:0.1, maxOutputTokens:8192});
+    const o2 = r2.ok ? notaJson_(r2.text) : null;
+    if (o2 && (!o || notaTotal_(o2) > 0)) { o = o2; r = r2; }
+    else if (!o && !r.ok && r2.ok) r = r2;
+  }
+  if (!o) {
+    const why = !r.ok ? r.error : 'jawaban AI bukan JSON' + (r.finish ? ' (' + r.finish + ')' : '') + ': ' + String(r.text || '').slice(0, 160);
+    return {ok:false, v:VERSI, error:'AI tidak bisa membaca nota ini. Detail: ' + why};
+  }
+  o.total = notaTotal_(o);
+  o.model = r.model || '';
   let foto = '';
   if (b.save && Number(o.total) > 0) {
     try {
@@ -720,7 +735,30 @@ function scan_(b) {
       foto = folder.createFile(Utilities.newBlob(Utilities.base64Decode(img), mime, nm)).getUrl();
     } catch (x) { o.fotoError = String(x && x.message || x).slice(0, 200); }
   }
-  return {ok:true, data:o, foto:foto};
+  return {ok:true, v:VERSI, data:o, foto:foto};
+}
+/** Ambil objek JSON dari jawaban AI, walau dibungkus ``` atau berupa array. */
+function notaJson_(t) {
+  t = String(t || '').replace(/```(?:json)?/gi, '').trim();
+  let o = null;
+  try { o = JSON.parse(t); } catch (x) {
+    const m = t.match(/\{[\s\S]*\}/);
+    if (m) { try { o = JSON.parse(m[0]); } catch (y) {} }
+  }
+  if (Array.isArray(o)) o = o.find(function(v){ return v && typeof v === 'object'; }) || null;
+  if (o && typeof o === 'object' && !('total' in o)) {
+    const k = Object.keys(o).find(function(n){ return /total|jumlah|grand|bayar|amount/i.test(n); });
+    if (k) o.total = o[k];
+  }
+  return o && typeof o === 'object' ? o : null;
+}
+/** Total sebagai angka: 87500, "87.500", "Rp 87.500,00" → 87500. */
+function notaTotal_(o) {
+  const v = o && o.total;
+  if (typeof v === 'number') return Math.round(Math.abs(v));
+  let t = String(v || '').replace(/[^\d.,]/g, '');
+  t = t.replace(/[.,]\d{1,2}$/, '').replace(/[.,]/g, '');
+  return Number(t) || 0;
 }
 
 /* ---------------- Asisten AI (Gemini) ----------------
@@ -782,8 +820,9 @@ function gemini_(system, contents, gen) {
   if (r.code === 200) {
     const c = j && j.candidates && j.candidates[0];
     const txt = c && c.content && c.content.parts ? c.content.parts.map(function(x){ return x.text || ''; }).join('').trim() : '';
-    if (!txt) return {ok:false, error:'AI tidak memberi jawaban. Coba ubah pertanyaannya.'};
-    return {ok:true, text:txt, model:model};
+    const fin = c && c.finishReason ? String(c.finishReason) : '';
+    if (!txt) return {ok:false, finish:fin, error:'AI tidak memberi jawaban' + (fin ? ' (' + fin + ')' : '') + '. Coba ubah pertanyaannya.'};
+    return {ok:true, text:txt, model:model, finish:fin};
   }
   if (busy_(r.code)) return {ok:false, busy:true, error:'Server Gemini sedang sibuk karena banyak pengguna. Biasanya hanya sebentar, coba lagi 1–2 menit lagi.'};
   if (r.code === 429) return {ok:false, error:'Batas pemakaian gratis Gemini sedang habis. Coba lagi beberapa menit lagi.'};
@@ -1336,7 +1375,7 @@ async function api(c,body){if(GAS)return new Promise((res,rej)=>google.script.ru
  let j;try{j=await r.json()}catch(e){throw new Error('balasan bukan dari skrip Keuangan Harian (cek URL dan pengaturan akses "Siapa saja")')}
  if(!j||!j.ok)throw new Error(j&&j.error?j.error:'gagal');return j}
 function queuePush(){gen++;ls.set(DK,'1');clearTimeout(pushT);setSync('Belum tersinkron…');pushT=setTimeout(push,1200)}
-function warnOld(j){if((j&&j.v>=2)||oldWarn)return;oldWarn=true;toast('Kode Apps Script-mu masih versi lama. Perbarui lewat Pengaturan → Google Sheet supaya sinkron antar-perangkat aman.',1)}
+function warnOld(j){if(j&&j.v)gsVer=j.v;if((j&&j.v>=2)||oldWarn)return;oldWarn=true;toast('Kode Apps Script-mu masih versi lama. Perbarui lewat Pengaturan → Google Sheet supaya sinkron antar-perangkat aman.',1)}
 // gabungkan dua salinan data per id: versi dengan ts terbaru menang, catatan yang sudah dihapus dibuang
 function mergeData(L,R){const del=Object.assign({},L.del||{});for(const[k,v]of Object.entries(R.del||{}))if(!(del[k]>=+v))del[k]=+v||0;
  const pick=(a,b)=>{const m=new Map();for(const x of a.concat(b)){if(!x||x.id==null||x.id==='')continue;const id=String(x.id),o=m.get(id);if(!o||(+x.ts||0)>(+o.ts||0))m.set(id,x)}
@@ -1349,7 +1388,7 @@ const localData=()=>({set:S.set,tx:allTx(),debts:S.debts,del:S.del});
 function refresh(setChanged){if(setChanged){renderSettings();setType(ftype,true);$('#zh').value=+S.set.hEmas?(+S.set.hEmas).toLocaleString('id-ID'):''}fillAccounts();render()}
 async function push(){if(!SH||demo)return;if(pushing){again=true;return}pushing=true;const g=gen;setSync('Menyinkronkan ke Google Sheet…');
  try{const j=await api(SH,{action:'save',set:S.set,tx:allTx(),debts:S.debts,del:S.del||{}});
-  if(j.v>=2&&Array.isArray(j.tx)){const ch=setData(mergeData(localData(),j));ls.set(LK,JSON.stringify(S));refresh(ch)}else warnOld(j);
+  if(j.v)gsVer=j.v;if(j.v>=2&&Array.isArray(j.tx)){const ch=setData(mergeData(localData(),j));ls.set(LK,JSON.stringify(S));refresh(ch)}else warnOld(j);
   if(g===gen)ls.del(DK);lastSync=Date.now();setSync('Tersinkron ke Google Sheet '+jam());gsInfo()}
  catch(e){setSync('Belum tersinkron, data aman di perangkat');toast('Gagal sinkron: '+e.message,1)}
  finally{pushing=false;if(again){again=false;push()}}}
@@ -1362,7 +1401,7 @@ async function startSheet(){SH=cfg();if(!SH)return;mode='sheet';gsUI();aiRefresh
 // saat aplikasi dibuka lagi (pindah tab / buka HP), ambil perubahan dari perangkat lain
 document.addEventListener('visibilitychange',()=>{if(document.visibilityState!=='visible')return;dayTick();
  if(!SH||demo||pushing||Date.now()-lastSync<20000)return;(ls.get(DK)==='1'?push():pull()).catch(()=>setSync('Google Sheet tidak terjangkau, memakai data di perangkat'))});
-function gsInfo(){const el=$('#gsInfo');if(el&&SH)el.textContent='Sinkron terakhir '+jam()+' · '+allTx().length+' transaksi'}
+let gsVer=0;function gsInfo(){const el=$('#gsInfo');if(el&&SH)el.textContent='Sinkron terakhir '+jam()+' · '+allTx().length+' transaksi'+(gsVer?' · kode Apps Script v'+gsVer:'')}
 function gsCode(){const P='GANTI-DENGAN-KUNCI-RAHASIAMU',src=$('#gsSrc').textContent.trim(),k=cleanKey($('#gsKey').value)||P;$('#gsPre').textContent=src.replace(P,k);$('#gsPre2').textContent=SH&&SH.key?src.replace(P,cleanKey(SH.key)):''}
 function gsUI(){$('#gsClaude').hidden=STANDALONE;$('#gsStd').hidden=!STANDALONE;if(!STANDALONE)return;
  $('#gsOn').hidden=!SH;$('#gsOffBox').hidden=!!SH;$('#gsChoice').hidden=!pend;if(!SH&&!$('#gsKey').value)$('#gsKey').value=ls.get('kh-key-draft')||'';gsCode()}
@@ -1425,10 +1464,12 @@ $('#scanF').addEventListener('change',async e=>{const f=e.target.files&&e.target
  let im;try{im=await shrink(f)}catch(x){scanMsg('Foto tidak bisa dibuka','Coba ambil foto ulang (format JPG atau PNG).','bad');e.target.value='';return}
  $('#scanImg').src=im.url;$('#scanImg').hidden=false;
  try{const j=await api(SH,{action:'scan',img:im.b64,mime:'image/jpeg',save:$('#scanSave').checked,today:TODAY,cats:{keluar:S.set.cat.keluar,masuk:S.set.cat.masuk,sedekah:S.set.cat.sedekah}});applyScan(j)}
- catch(x){const m=String(x.message||'');scanMsg('Nota belum terbaca',/aksi tidak dikenal/.test(m)?'Kode Apps Script-mu belum versi terbaru. Perbarui lewat Pengaturan → Google Sheet.':/belum diisi/.test(m)?'Isi Gemini API key dulu di menu Asisten AI → Pengaturan AI.':aiErr(m),'bad')}
+ catch(x){const m=String(x.message||'');scanMsg('Nota belum terbaca',/aksi tidak dikenal/.test(m)?'Apps Script-mu belum memakai kode terbaru. Tempel kode baru, lalu Terapkan → Kelola penerapan → pensil → Versi baru → Terapkan.':/belum diisi/.test(m)?'Isi Gemini API key dulu di menu Asisten AI → Pengaturan AI.':aiErr(m),'bad')}
  finally{e.target.value=''}});
-function applyScan(j){const o=j&&j.data||{};const a=Math.round(Math.abs(typeof o.total==='number'?o.total:num(o.total)))||0;
- if(!(a>0)){scanMsg('Total di nota tidak terbaca','Coba foto ulang lebih dekat, lurus, dan terang. Atau isi nominalnya manual.','bad');return}
+function applyScan(j){if(!(j&&j.v>=3)){scanMsg('Apps Script belum versi terbaru','Tempel kode Apps Script terbaru (Pengaturan → Google Sheet), lalu Terapkan → Kelola penerapan → pensil → Versi baru → Terapkan.','bad');return}
+ let o=j.data||{};if(Array.isArray(o))o=o[0]||{};
+ const a=Math.round(Math.abs(typeof o.total==='number'?o.total:num(String(o.total||'').replace(/[.,]\d{1,2}$/,''))))||0;
+ if(!(a>0)){scanMsg('Total di nota tidak terbaca','AI membaca: '+([o.toko,o.catatan].filter(Boolean).join(' · ')||'tidak ada teks')+'. Pastikan bagian TOTAL ikut terfoto, lalu coba lagi. Atau isi nominalnya manual.','bad');return}
  const t=['keluar','masuk','sedekah'].includes(o.jenis)?o.jenis:'keluar';setType(t);fillAccounts();
  const L=S.set.cat[t]||[],kc=String(o.kategori||'').trim().toLowerCase(),hit=L.find(c=>c.toLowerCase()===kc)||L.find(c=>/lainnya/i.test(c))||L[0];if(hit)$('#cat').value=hit;
  $('#amt').value=a.toLocaleString('id-ID');
